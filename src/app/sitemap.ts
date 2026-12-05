@@ -2,10 +2,16 @@ import type { MetadataRoute } from 'next';
 import { SITE_URL, getAllPosts, postUrl } from '@/lib/blog';
 import { getNow } from '@/lib/now';
 import { universes, universeUrl } from '@/content/work';
+import { COMING_SOON } from '@/lib/comingSoon';
 
 export { SITE_URL };
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  // Only the home address is listed while the rest of the site is hidden.
+  if (COMING_SOON) {
+    return [{ url: SITE_URL, lastModified: new Date(), changeFrequency: 'weekly', priority: 1 }];
+  }
+
   const posts = getAllPosts();
   const latest = posts[0]?.date ? new Date(`${posts[0].date}T00:00:00Z`) : new Date();
   const now = getNow();
