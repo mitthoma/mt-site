@@ -58,7 +58,7 @@ export const pqTracker: Universe = {
       symptom: 'Every site looked like a yes when the scanner ran from a cloud development machine.',
       cause: 'That machine reached the internet through a proxy that completed the TLS handshake itself. The scanner was measuring the proxy.',
       fix: 'Results are only taken from the scheduled job and from a direct connection. Nothing run through a proxy is published.',
-      eval: 'The first twelve holdouts were confirmed from GitHub-hosted runners and from a home connection before any were named.',
+      eval: 'The first twelve holdouts were confirmed from GitHub-hosted runners and from a second network before any were named.',
       observed: true,
     },
     {
