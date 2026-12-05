@@ -125,7 +125,6 @@ export default function RootLayout({
               description: DESCRIPTION,
               address: { "@type": "PostalAddress", addressLocality: "Nashville", addressRegion: "TN", addressCountry: "US" },
               alumniOf: { "@type": "CollegeOrUniversity", name: "Indiana University Bloomington" },
-              worksFor: { "@type": "Organization", name: "OPEN Health" },
               sameAs: [
                 "https://github.com/mitthoma",
                 "https://linkedin.com/in/mitchellthecoder",

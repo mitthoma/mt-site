@@ -38,7 +38,7 @@ export default function HorizontalResume() {
     {
       year: '2021-Present',
       role: 'Senior Full-Stack Engineer',
-      company: 'OPEN Health (Peloton Advantage)',
+      company: 'Current employer',
       bullets: [
         'Building agent systems and agentic workflows that replace manual processes inside the company (2025–present)',
         'Architected and built from scratch a central API application supporting multiple platforms',
