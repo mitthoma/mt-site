@@ -74,7 +74,7 @@ export interface MediaItem {
 export interface Universe {
   slug: string;
   mission: string; // MISSION_001
-  codename: string; // NIGHTWATCH
+  codename: string; // NIGHTSHIFT
   tagline: string; // one-line role
   accent: string; // hex
   status: MissionStatus;

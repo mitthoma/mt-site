@@ -7,4 +7,4 @@
  * Read by src/middleware.ts, src/app/sitemap.ts and the header in
  * src/app/components/Logo.tsx. No page content is deleted while this is on.
  */
-export const COMING_SOON = true;
+export const COMING_SOON = false;

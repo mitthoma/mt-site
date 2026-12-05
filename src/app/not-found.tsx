@@ -24,8 +24,8 @@ export default function NotFound() {
           <Link href="/" className={styles.navLink}>
             ← Home
           </Link>
-          <Link href="/blog" className={styles.navLink}>
-            Blog
+          <Link href="/work" className={styles.navLink}>
+            Work
           </Link>
           <Link href="/now" className={styles.navLink}>
             Now
