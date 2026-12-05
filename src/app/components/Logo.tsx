@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatedBorderLink } from './AnimatedBorder';
 import StatusReadout from './StatusReadout';
+import { COMING_SOON } from '@/lib/comingSoon';
 
 export default function Logo() {
   const [isMounted, setIsMounted] = useState(false);
@@ -21,7 +22,8 @@ export default function Logo() {
     });
   };
 
-  if (!isMounted) {
+  // No header or nav while the site is in coming-soon mode.
+  if (!isMounted || COMING_SOON) {
     return null;
   }
 
