@@ -36,7 +36,7 @@ export default async function NowPage() {
         <p className={styles.prompt}>mitchell@localhost:~$ cat ./now.mdx</p>
         <nav className={styles.nav} aria-label="Now">
           <Link href="/">← Home</Link>
-          <Link href="/blog">Blog</Link>
+          <Link href="/work">Work</Link>
           <a href="https://github.com/mitthoma" target="_blank" rel="noopener noreferrer">
             GitHub
           </a>

@@ -246,7 +246,7 @@ export default function BrutalistProjects() {
         gap: '0.5rem 1.5rem',
       }}>
         <Link
-          href="/blog"
+          href="/work"
           style={{
             fontFamily: 'monospace',
             color: '#fff',
@@ -260,10 +260,10 @@ export default function BrutalistProjects() {
           onMouseEnter={(e) => e.currentTarget.style.opacity = '1'}
           onMouseLeave={(e) => e.currentTarget.style.opacity = '0.7'}
         >
-          [BUILD_LOG] → /BLOG
+          [ALL_WORK] → /WORK
         </Link>
         <Link
-          href="/fleet"
+          href="https://pq.mitchell-codes.com"
           style={{
             fontFamily: 'monospace',
             color: '#fff',
@@ -277,7 +277,7 @@ export default function BrutalistProjects() {
           onMouseEnter={(e) => e.currentTarget.style.opacity = '1'}
           onMouseLeave={(e) => e.currentTarget.style.opacity = '0.7'}
         >
-          [FLEET_DEMO] → /FLEET
+          [LIVE] → PQ.MITCHELL-CODES.COM
         </Link>
         <a
           href="https://github.com/mitthoma"

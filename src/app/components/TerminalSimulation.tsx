@@ -4,30 +4,29 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useActive } from '../hooks/useActive';
 
 /**
- * An agent run log, typed out line by line. Illustrative of how Nightwatch
- * reports a job — the shape is real, the numbers are placeholders.
+ * A nightshift run, typed out line by line. The numbers are from a real run:
+ * pq-tracker issue #10 on December 5, 2026. See /work/nightshift.
  */
 const CODE_LINES = [
-  "$ nightwatch run site-audit --budget 0.50 --gate human",
-  "[plan]    6 steps · tools: git, npm, lighthouse, gh",
-  "[budget]  $0.50 · 120k tokens · 15 min",
+  "$ gh workflow run nightshift.yml -f issue=10",
+  "[pick]    issue #10 · written and labeled by the owner",
+  "[budget]  $5.00 per run · $50.00 per month",
   "",
-  "[1/6] git clone mitthoma/mt-site ............ 1.8s",
-  "[2/6] npm ci && npm run build ............... 41.2s",
-  "[3/6] lighthouse / /blog /now ............... perf 97 · a11y 100 · seo 100",
-  "[4/6] audit: headings, alt text, dead links . 0 findings",
-  "[5/6] deps: npm audit --omit=dev ............ 0 vulnerabilities",
-  "[6/6] draft: weekly post from build log ..... 430 words",
+  "[agent]   claude code · headless · no write token",
+  "[agent]   8 turns · 1 tool call refused",
+  "[agent]   2 files · +234 lines · 144 of them tests",
   "",
-  "[gate]    propose: open PR 'Blog: week-3 post'",
-  "[gate]    irreversible action → parked for human review",
+  "[check]   npm run lint ........ ok   2s",
+  "[check]   npm test ............ ok   2s",
+  "[check]   npm run build ....... ok  12s",
+  "[check]   npm run typecheck ... ok   1s",
   "",
-  "[trace]   tokens_in 41,882 · tokens_out 3,104",
-  "[trace]   p50 2.1s · p95 6.8s · wall 1m 12s",
-  "[cost]    $0.071 of $0.50",
-  "[eval]    12/12 golden tasks · 0 regressions",
+  "[ledger]  new dependencies 0 · repeated blocks 0 · TODOs 0",
+  "[guard]   protected paths touched: none",
+  "[cost]    $0.30 of $5.00",
   "",
-  "[digest]  queued for 06:40 — 1 PR to merge, 0 issues",
+  "[publish] pull request #12 opened",
+  "[publish] cannot merge · waiting for a person",
   "$ _",
 ];
 
@@ -102,7 +101,7 @@ export default function TerminalSimulation() {
       }}>
         <i className="mc-led" style={{ background: '#00ff66', boxShadow: '0 0 6px #00ff66' }} aria-hidden="true" />
         <span className="inst-tele" style={{ marginLeft: '0.5rem' }}>
-          TTY <b>01</b> · nightwatch — mitchell@localhost
+          TTY <b>01</b> · nightshift — mitchell@localhost
         </span>
         <span className="inst-tele" style={{ marginLeft: 'auto' }}><span className="acc">●</span> LIVE</span>
       </div>

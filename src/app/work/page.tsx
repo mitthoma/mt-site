@@ -24,7 +24,7 @@ export default function WorkIndex() {
       <main className={styles.container} style={{ paddingTop: '7rem' }}>
         <nav className={styles.nav} style={{ position: 'static', marginBottom: '1.5rem' }} aria-label="Work">
           <Link href="/">← Home</Link>
-          <Link href="/blog">Build log</Link>
+          <Link href="/now">Now</Link>
           <Link href="/now">Now</Link>
         </nav>
         <h1 className={styles.indexTitle}>
@@ -61,7 +61,7 @@ export default function WorkIndex() {
           })}
         </ol>
         <footer className={styles.foot}>
-          <Link href="/blog">[BUILD_LOG] → /BLOG</Link>
+          <Link href="/now">[NOW] → /NOW</Link>
           <a href="https://github.com/mitthoma" target="_blank" rel="noopener noreferrer">
             [SOURCE] → GITHUB.COM/MITTHOMA
           </a>

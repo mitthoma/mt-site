@@ -24,7 +24,7 @@ const tomorrow = Tomorrow({
 const SITE_URL = "https://mitchell-codes.com";
 const TITLE = "Mitchell Thomas — Senior Full-Stack & AI Engineer";
 const DESCRIPTION =
-  "Senior full-stack and AI engineer in Nashville. 8 years shipping Node, React/Next, Vue/Nuxt, TypeScript and PostgreSQL products; now building agent systems and agentic workflows that replace real business processes.";
+  "Senior full-stack and AI engineer in Nashville. I run coding agents on real projects, review what they produce and publish the numbers. Node and TypeScript first.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     "Mitchell Thomas",
     "senior full-stack engineer",
     "AI engineer",
-    "forward deployed engineer",
+    "post-quantum cryptography",
     "agentic systems",
     "LLM integration",
     "Node.js",

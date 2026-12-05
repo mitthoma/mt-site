@@ -36,7 +36,7 @@ export default function BlogIndex() {
         <p className={styles.lede}>{BLOG_DESCRIPTION}</p>
 
         {posts.length === 0 ? (
-          <p className={styles.empty}>[EMPTY_DIR] — first post lands next week.</p>
+          <p className={styles.empty}>[EMPTY_DIR] — nothing here yet.</p>
         ) : (
           <ul className={styles.list}>
             {posts.map((post, i) => (

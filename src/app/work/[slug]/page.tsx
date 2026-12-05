@@ -84,6 +84,7 @@ export default async function UniversePage({ params }: { params: Promise<Params>
   const totalMs = u.trace.steps.reduce((m, s) => Math.max(m, s.t + (s.ms ?? 0)), 0);
   const spent = u.trace.steps.reduce((a, s) => a + (s.usd ?? 0), 0);
   const tokens = u.trace.steps.reduce((a, s) => a + (s.tokens ?? 0), 0);
+  const wallKnown = u.trace.steps.every((s) => s.ms !== null);
   const sectionIds = ['problem', 'system', 'flight-data', 'failure-modes', 'trace', 'build-log', 'launch', 'media'];
 
   const jsonLd = {
@@ -108,7 +109,7 @@ export default async function UniversePage({ params }: { params: Promise<Params>
           <nav className={styles.nav} aria-label="Work">
             <Link href="/work">← All missions</Link>
             <Link href="/">Home</Link>
-            <Link href="/blog">Build log</Link>
+            <Link href="/now">Now</Link>
           </nav>
           <div className={`${styles.bootTop} ${styles.reveal}`}>
             <span>{u.mission}</span>
@@ -188,7 +189,7 @@ export default async function UniversePage({ params }: { params: Promise<Params>
             <h2 className={styles.sectionTitle}>Failure modes</h2>
           </div>
           <p className={styles.caption}>
-            What goes wrong with agent fleets, what Nightwatch does about it, and the eval that proves the fix holds. ANTICIPATED entries are designed-for; OBSERVED entries happened in a real run.
+            What went wrong or could, what was done about it, and what checks that the fix holds. OBSERVED entries happened. ANTICIPATED entries were designed for and have not happened yet.
           </p>
           <div className={styles.failures}>
             {u.failureModes.map((f, i) => (
@@ -222,7 +223,10 @@ export default async function UniversePage({ params }: { params: Promise<Params>
                 <b>{u.trace.title}</b>
               </span>
               <span>
-                {fmtTok(tokens)} tokens · {fmtUsd(spent)} · {fmtMs(totalMs)} wall
+                {/* Only totals that were actually recorded. A blank column must not add up to a zero. */}
+                {[tokens > 0 ? `${fmtTok(tokens)} tokens` : null, spent > 0 ? fmtUsd(spent) : null, wallKnown ? `${fmtMs(totalMs)} wall` : null]
+                  .filter(Boolean)
+                  .join(' · ')}
               </span>
             </div>
             <div className={styles.traceRows}>
@@ -277,23 +281,17 @@ export default async function UniversePage({ params }: { params: Promise<Params>
                 <a className={styles.launchLink} href={u.repo} target="_blank" rel="noopener noreferrer">
                   [SOURCE] → {u.repo.replace('https://', '')}
                 </a>
-              ) : (
-                <span className={`${styles.launchLink} ${styles.launchLinkDisabled}`}>[SOURCE] → repo goes public at W1</span>
-              )}
+              ) : null}
               {u.demo ? (
                 <a className={styles.launchLink} href={u.demo} target="_blank" rel="noopener noreferrer">
-                  [DEMO] → 90s walkthrough
+                  [LIVE] → {u.demo.replace('https://', '')}
                 </a>
-              ) : (
-                <span className={`${styles.launchLink} ${styles.launchLinkDisabled}`}>[DEMO] → recorded at W4</span>
-              )}
+              ) : null}
               {u.launch.readme ? (
                 <a className={styles.launchLink} href={u.launch.readme} target="_blank" rel="noopener noreferrer">
-                  [README] → code tour
+                  [README] → on GitHub
                 </a>
-              ) : (
-                <span className={`${styles.launchLink} ${styles.launchLinkDisabled}`}>[README] → case study, W4</span>
-              )}
+              ) : null}
             </div>
           </div>
         </section>
@@ -323,7 +321,7 @@ export default async function UniversePage({ params }: { params: Promise<Params>
 
         <footer className={styles.foot}>
           <Link href="/work">[ALL_MISSIONS]</Link>
-          <Link href="/blog">[BUILD_LOG] → /BLOG</Link>
+          <Link href="/now">[NOW] → /NOW</Link>
           <a href="https://github.com/mitthoma" target="_blank" rel="noopener noreferrer">
             [SOURCE] → GITHUB.COM/MITTHOMA
           </a>
