@@ -8,7 +8,7 @@ import { AnimatedBorderLink, AnimatedBorderButton } from "./components/AnimatedB
 // Lazy load below-the-fold components
 const AboutSection = dynamic(() => import("./components/AboutSection"));
 const BrutalistProjects = dynamic(() => import("./components/BrutalistProjects"));
-const HorizontalResume = dynamic(() => import("./components/HorizontalResume"));
+const Resume = dynamic(() => import("./components/Resume"));
 const ContactSection = dynamic(() => import("./components/ContactSection"));
 const Copyright = dynamic(() => import("./components/Copyright"));
 const AudioPlayer = dynamic(() => import("./components/SpotifyPlayer"));
@@ -36,7 +36,7 @@ export default function Home() {
         <HomeBanner />
         <AboutSection />
         <BrutalistProjects />
-        <HorizontalResume />
+        <Resume />
         <ContactSection />
         <Copyright />
       </main>
@@ -55,11 +55,11 @@ export default function Home() {
       {isMenuOpen && (
         <div className="md:hidden mc-overlay" role="dialog" aria-label="Menu">
           <p className="mc-hd">mitchell@localhost:~$ ls ./nav</p>
-          <AnimatedBorderLink href="/work" external={false} index="01">Work</AnimatedBorderLink>
-          <AnimatedBorderLink href="/now" external={false} index="02">Now</AnimatedBorderLink>
-          <AnimatedBorderLink href="https://github.com/mitthoma" index="03">GitHub</AnimatedBorderLink>
-          <AnimatedBorderLink href="https://linkedin.com/in/mitchellthecoder" index="04">LinkedIn</AnimatedBorderLink>
-          <AnimatedBorderButton onClick={handleMusicClick} index="05">Music produced by me</AnimatedBorderButton>
+          <AnimatedBorderLink href="/work" external={false}>Work</AnimatedBorderLink>
+          <AnimatedBorderLink href="/now" external={false}>Now</AnimatedBorderLink>
+          <AnimatedBorderLink href="https://github.com/mitthoma">GitHub</AnimatedBorderLink>
+          <AnimatedBorderLink href="https://linkedin.com/in/mitchellthecoder">LinkedIn</AnimatedBorderLink>
+          <AnimatedBorderButton onClick={handleMusicClick}>Music produced by me</AnimatedBorderButton>
         </div>
       )}
 
