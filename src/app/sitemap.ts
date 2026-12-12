@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL, getAllPosts, postUrl } from '@/lib/blog';
 import { getNow } from '@/lib/now';
-import { universes, universeUrl } from '@/content/work';
+import { projects, projectUrl } from '@/content/work';
 import { COMING_SOON } from '@/lib/comingSoon';
 
 export { SITE_URL };
@@ -26,9 +26,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.6,
     },
     { url: `${SITE_URL}/work`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
-    ...universes.map((u) => ({
-      url: universeUrl(u.slug),
-      lastModified: new Date(`${u.updated}T00:00:00Z`),
+    ...projects.map((p) => ({
+      url: projectUrl(p.slug),
+      lastModified: new Date(`${p.updated}T00:00:00Z`),
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),
