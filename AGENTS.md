@@ -29,7 +29,8 @@ Positioning line used everywhere: **Senior Full-Stack & AI Engineer — agentic 
 
 ## Design rules
 
-- Keep the terminal / brutalist aesthetic: dark palette, monospace labels (`PROJECT_001`, `[ARCHIVE_…]`), restrained glitch/motion flourishes, the music player.
+- Dark, plain and matter-of-fact. The terminal touches stay small: the prompt in the header, the typed terminals on the two project cards, the music player.
+- No space or mission wording (missions, fleet, flight data, launch, telemetry), no HUD readouts, and no numbered labels on things that are not a sequence. Say what the thing is.
 - Modern means fewer gimmicks per viewport, fast first paint, and content that proves the headline. Prefer removing a flourish over adding one.
 - Mobile first: 16px side gutters, no horizontal scroll, every interactive element reachable by keyboard with a visible focus state and an accessible name.
 - One concern per PR. Never mix content changes with changes to `src/app/layout.tsx`, `src/app/globals.css`, `next.config.mjs`, or `package.json`.
