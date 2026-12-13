@@ -1,329 +1,167 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { SITE_URL, getUniverse, universes, universeUrl } from '@/content/work';
-import type { Stat, TraceStep } from '@/content/work/types';
+import { SITE_URL, getProject, projects, projectUrl } from '@/content/work';
 import styles from '../work.module.css';
-import SystemMap from './SystemMap';
-import BootLine from './BootLine';
 
 interface Params {
   slug: string;
 }
 
 export function generateStaticParams(): Params[] {
-  return universes.map((u) => ({ slug: u.slug }));
+  return projects.map((p) => ({ slug: p.slug }));
 }
 
 export const dynamicParams = false;
 
-const STATUS_LABEL = { operational: 'OPERATIONAL', 'in-flight': 'IN FLIGHT', pending: 'PENDING' } as const;
-
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
-  const u = getUniverse(slug);
-  if (!u) return {};
-  const title = `${u.codename} — ${u.mission}`;
+  const p = getProject(slug);
+  if (!p) return {};
   return {
-    title,
-    description: u.tagline,
-    alternates: { canonical: `/work/${u.slug}` },
-    openGraph: { type: 'article', url: universeUrl(u.slug), title: `${title} · Mitchell Thomas`, description: u.tagline },
-    twitter: { card: 'summary_large_image', title: `${title} · Mitchell Thomas`, description: u.tagline },
+    title: p.name,
+    description: p.summary,
+    alternates: { canonical: `/work/${p.slug}` },
+    openGraph: { type: 'article', url: projectUrl(p.slug), title: `${p.name} · Mitchell Thomas`, description: p.summary },
+    twitter: { card: 'summary_large_image', title: `${p.name} · Mitchell Thomas`, description: p.summary },
   };
 }
 
-function fmtMs(ms: number | null) {
-  if (ms === null) return '—';
-  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`;
-}
-function fmtUsd(v: number | null) {
-  return v === null ? '—' : `$${v.toFixed(3)}`;
-}
-function fmtTok(v: number | null) {
-  return v === null ? '—' : v.toLocaleString();
-}
+const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const fmtDay = (iso: string) => day.format(new Date(`${iso}T00:00:00Z`));
 
-function StatTile({ s }: { s: Stat }) {
-  return (
-    <div className={styles.tile}>
-      <span className={`${styles.tileKind} ${s.measured ? styles.tileKindMeasured : ''}`}>{s.measured ? 'MEASURED' : 'TARGET'}</span>
-      <div className={styles.tileLabel}>{s.label}</div>
-      <div className={styles.tileValue}>
-        {s.value ?? '—'}
-        {s.unit && s.value !== null ? <small>{s.unit}</small> : null}
-      </div>
-      <div className={styles.tileMethod}>{s.method}</div>
-    </div>
-  );
-}
-
-function TraceRow({ s, total }: { s: TraceStep; total: number }) {
-  const left = total ? (s.t / total) * 100 : 0;
-  const width = s.ms && total ? Math.max(1.5, (s.ms / total) * 100) : 1.5;
-  return (
-    <div className={styles.traceRow}>
-      <span className={styles.traceT}>{fmtMs(s.t)}</span>
-      <span className={styles.traceBar}>
-        <i style={{ left: `${left}%`, width: `${width}%` }} aria-hidden="true" />
-        <span>{s.step}</span>
-      </span>
-      <span>{s.tool}</span>
-      <span className={styles.num}>{fmtTok(s.tokens)}</span>
-      <span className={styles.num}>{fmtUsd(s.usd)}</span>
-      <span className={`${styles.num} ${styles[`st_${s.status}`]}`}>{s.status === 'ok' ? fmtMs(s.ms) : s.status.toUpperCase()}</span>
-    </div>
-  );
-}
-
-export default async function UniversePage({ params }: { params: Promise<Params> }) {
+export default async function ProjectPage({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
-  const u = getUniverse(slug);
-  if (!u) notFound();
-
-  const totalMs = u.trace.steps.reduce((m, s) => Math.max(m, s.t + (s.ms ?? 0)), 0);
-  const spent = u.trace.steps.reduce((a, s) => a + (s.usd ?? 0), 0);
-  const tokens = u.trace.steps.reduce((a, s) => a + (s.tokens ?? 0), 0);
-  const wallKnown = u.trace.steps.every((s) => s.ms !== null);
-  const sectionIds = ['problem', 'system', 'flight-data', 'failure-modes', 'trace', 'build-log', 'launch', 'media'];
+  const p = getProject(slug);
+  if (!p) notFound();
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareSourceCode',
-    name: u.codename,
-    description: u.tagline,
-    url: universeUrl(u.slug),
-    codeRepository: u.repo ?? undefined,
+    name: p.name,
+    description: p.summary,
+    url: projectUrl(p.slug),
+    codeRepository: p.repo,
     programmingLanguage: 'TypeScript',
-    dateModified: u.updated,
+    dateModified: p.updated,
     author: { '@type': 'Person', name: 'Mitchell Thomas', url: SITE_URL },
   };
 
   return (
-    <div className={styles.shell} style={{ ['--accent' as string]: u.accent }}>
+    <div className={styles.shell} style={{ ['--accent' as string]: p.accent }}>
       <main className={styles.container}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-        {/* 1 — Boot sequence */}
-        <header className={styles.boot}>
-          <nav className={styles.nav} aria-label="Work">
-            <Link href="/work">← All missions</Link>
-            <Link href="/">Home</Link>
-            <Link href="/now">Now</Link>
-          </nav>
-          <div className={`${styles.bootTop} ${styles.reveal}`}>
-            <span>{u.mission}</span>
-            <span className={styles.statusPill}>
-              <span className={styles.dot} aria-hidden="true" />
-              {STATUS_LABEL[u.status]}
-            </span>
-            <span>UPDATED {u.updated}</span>
-          </div>
-          <h1 className={`${styles.codename} ${styles.reveal}`} style={{ animationDelay: '80ms' }}>
-            <span>{u.codename.slice(0, 1)}</span>
-            {u.codename.slice(1)}
-          </h1>
-          <p className={`${styles.tagline} ${styles.reveal}`} style={{ animationDelay: '160ms' }}>
-            {u.tagline}
-          </p>
-          <BootLine command={u.boot} />
-          <div className={`${styles.readout} ${styles.reveal}`} style={{ animationDelay: '320ms' }} aria-label="Status readout">
-            {u.flightData.slice(0, 4).map((s) => (
-              <div key={s.label} className={styles.readoutCell}>
-                <small>{s.label.toUpperCase()}</small>
-                <strong>
-                  {s.value ?? '—'}
-                  {s.unit && s.value !== null ? ` ${s.unit}` : ''}
-                  {!s.measured ? <span className={styles.projTag}>TARGET</span> : null}
-                </strong>
-              </div>
-            ))}
+        <header className={styles.head}>
+          <Link href="/work" className={styles.back}>
+            ← Work
+          </Link>
+          <h1 className={styles.name}>{p.name}</h1>
+          <p className={styles.summary}>{p.summary}</p>
+          <div className={styles.actions}>
+            {p.live ? (
+              <a className={`${styles.button} ${styles.buttonSolid}`} href={p.live} target="_blank" rel="noopener noreferrer">
+                Open the live site
+              </a>
+            ) : null}
+            <a className={styles.button} href={p.repo} target="_blank" rel="noopener noreferrer">
+              Source on GitHub
+            </a>
+            <span className={styles.updated}>Updated {fmtDay(p.updated)}</span>
           </div>
         </header>
 
-        {/* 2 — The problem */}
-        <section id={sectionIds[0]} className={styles.section}>
-          <div className={styles.sectionHead}>
-            <span className={styles.sectionIndex}>01</span>
-            <h2 className={styles.sectionTitle}>The problem</h2>
-          </div>
+        <section className={styles.figuresBlock} aria-label="Numbers">
+          <dl className={styles.figures}>
+            {p.figures.map((f) => (
+              <div key={f.label} className={styles.figure}>
+                <dt>{f.label}</dt>
+                <dd className={styles.figureValue}>{f.value}</dd>
+                <dd className={styles.figureNote}>{f.note}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className={styles.small}>{p.figuresFrom}</p>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Why</h2>
           <div className={styles.prose}>
-            {u.problem.map((p, i) => (
-              <p key={i}>{p}</p>
+            {p.why.map((text, i) => (
+              <p key={i}>{text}</p>
             ))}
           </div>
         </section>
 
-        {/* 3 — System map */}
-        <section id={sectionIds[1]} className={styles.section}>
-          <div className={styles.sectionHead}>
-            <span className={styles.sectionIndex}>02</span>
-            <h2 className={styles.sectionTitle}>System map</h2>
-          </div>
-          <p className={styles.caption}>{u.system.caption} Hover or tab through a component.</p>
-          <SystemMap nodes={u.system.nodes} edges={u.system.edges} />
-        </section>
-
-        {/* 4 — Flight data */}
-        <section id={sectionIds[2]} className={styles.section}>
-          <div className={styles.sectionHead}>
-            <span className={styles.sectionIndex}>03</span>
-            <h2 className={styles.sectionTitle}>Flight data</h2>
-          </div>
-          <p className={styles.caption}>
-            {u.status === 'operational'
-              ? 'Measured on the current build. Each tile says how.'
-              : 'Targets the build is held to. Each tile becomes MEASURED, with the method shown, the night real data lands.'}
-          </p>
-          <div className={styles.tiles}>
-            {u.flightData.map((s) => (
-              <StatTile key={s.label} s={s} />
-            ))}
-          </div>
-        </section>
-
-        {/* 5 — Failure modes */}
-        <section id={sectionIds[3]} className={styles.section}>
-          <div className={styles.sectionHead}>
-            <span className={styles.sectionIndex}>04</span>
-            <h2 className={styles.sectionTitle}>Failure modes</h2>
-          </div>
-          <p className={styles.caption}>
-            What went wrong or could, what was done about it, and what checks that the fix holds. OBSERVED entries happened. ANTICIPATED entries were designed for and have not happened yet.
-          </p>
-          <div className={styles.failures}>
-            {u.failureModes.map((f, i) => (
-              <div key={i} className={styles.failure}>
-                <div className={styles.fKey}>
-                  Symptom
-                  <span className={styles.fBadge}>{f.observed ? 'OBSERVED' : 'ANTICIPATED'}</span>
-                </div>
-                <div className={styles.fVal}>{f.symptom}</div>
-                <div className={styles.fKey}>Cause</div>
-                <div className={styles.fVal}>{f.cause}</div>
-                <div className={styles.fKey}>Fix</div>
-                <div className={styles.fVal}>{f.fix}</div>
-                <div className={`${styles.fKey} ${styles.fKeyAccent}`}>Eval</div>
-                <div className={styles.fVal}>{f.eval}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 6 — Trace */}
-        <section id={sectionIds[4]} className={styles.section}>
-          <div className={styles.sectionHead}>
-            <span className={styles.sectionIndex}>05</span>
-            <h2 className={styles.sectionTitle}>Trace</h2>
-          </div>
-          <p className={styles.caption}>{u.trace.note}</p>
-          <div className={styles.trace}>
-            <div className={styles.traceHead}>
-              <span>
-                <b>{u.trace.title}</b>
-              </span>
-              <span>
-                {/* Only totals that were actually recorded. A blank column must not add up to a zero. */}
-                {[tokens > 0 ? `${fmtTok(tokens)} tokens` : null, spent > 0 ? fmtUsd(spent) : null, wallKnown ? `${fmtMs(totalMs)} wall` : null]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            </div>
-            <div className={styles.traceRows}>
-              <div className={`${styles.traceRow} ${styles.header}`}>
-                <span>t+</span>
-                <span>step</span>
-                <span>tool</span>
-                <span className={styles.num}>tokens</span>
-                <span className={styles.num}>cost</span>
-                <span className={styles.num}>time</span>
-              </div>
-              {u.trace.steps.map((s, i) => (
-                <TraceRow key={i} s={s} total={totalMs} />
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 7 — Build log */}
-        <section id={sectionIds[5]} className={styles.section}>
-          <div className={styles.sectionHead}>
-            <span className={styles.sectionIndex}>06</span>
-            <h2 className={styles.sectionTitle}>Build log</h2>
-          </div>
-          <ol className={styles.log}>
-            {u.buildLog.map((e, i) => (
-              <li key={i} className={styles.logItem}>
-                <span className={styles.logDate}>{e.date}</span>
-                <span className={`${styles.logMark} ${e.done ? styles.logMarkDone : ''}`} aria-label={e.done ? 'done' : 'planned'}>
-                  {e.done ? '■' : '□'}
-                </span>
-                <span className={styles.logTitle}>
-                  {e.href ? <Link href={e.href}>{e.title}</Link> : e.title}
-                  {e.note ? <span className={styles.logNote}>{e.note}</span> : null}
-                </span>
-              </li>
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>How it works</h2>
+          <ol className={styles.steps}>
+            {p.how.map((text, i) => (
+              <li key={i}>{text}</li>
             ))}
           </ol>
         </section>
 
-        {/* 8 — Launch pad */}
-        <section id={sectionIds[6]} className={styles.section}>
-          <div className={styles.sectionHead}>
-            <span className={styles.sectionIndex}>07</span>
-            <h2 className={styles.sectionTitle}>Launch pad</h2>
-          </div>
-          <p className={styles.caption}>{u.launch.tourNote}</p>
-          <div className={styles.launch}>
-            <pre className={styles.code}>{u.launch.compose}</pre>
-            <div className={styles.launchLinks}>
-              {u.repo ? (
-                <a className={styles.launchLink} href={u.repo} target="_blank" rel="noopener noreferrer">
-                  [SOURCE] → {u.repo.replace('https://', '')}
-                </a>
-              ) : null}
-              {u.demo ? (
-                <a className={styles.launchLink} href={u.demo} target="_blank" rel="noopener noreferrer">
-                  [LIVE] → {u.demo.replace('https://', '')}
-                </a>
-              ) : null}
-              {u.launch.readme ? (
-                <a className={styles.launchLink} href={u.launch.readme} target="_blank" rel="noopener noreferrer">
-                  [README] → on GitHub
-                </a>
-              ) : null}
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>What went wrong</h2>
+          <div className={styles.lessons}>
+            <div className={styles.lessonsHead} aria-hidden="true">
+              <span>What happened</span>
+              <span>What changed</span>
             </div>
+            {p.lessons.map((l, i) => (
+              <div key={i} className={styles.lesson}>
+                <p>
+                  <span className={styles.lessonLabel}>What happened: </span>
+                  {l.happened}
+                </p>
+                <p>
+                  <span className={styles.lessonLabel}>What changed: </span>
+                  {l.changed}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
 
-        {/* 9 — Media manifest (shown while in flight) */}
-        {u.status !== 'operational' ? (
-          <section id={sectionIds[7]} className={styles.section}>
-            <div className={styles.sectionHead}>
-              <span className={styles.sectionIndex}>08</span>
-              <h2 className={styles.sectionTitle}>Media manifest</h2>
-            </div>
-            <p className={styles.caption}>What this page needs before it flips to OPERATIONAL. Each item is captured from the real system, never mocked.</p>
-            <div className={styles.media}>
-              {u.media.map((m, i) => (
-                <div key={i} className={styles.mediaItem}>
-                  <span className={styles.mediaKind}>{m.kind}</span>
-                  <span className={styles.mediaTitle}>
-                    {m.title}
-                    <span className={styles.mediaSpec}>{m.spec}</span>
-                  </span>
-                  <span className={styles.mediaStatus}>{m.status.replace('-', ' ')}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Shipped so far</h2>
+          <ol className={styles.log}>
+            {p.log.map((e, i) => (
+              <li key={i} className={styles.logItem}>
+                <time dateTime={e.date}>{fmtDay(e.date)}</time>
+                <span>
+                  {e.href ? (
+                    <a href={e.href} target="_blank" rel="noopener noreferrer">
+                      {e.title}
+                    </a>
+                  ) : (
+                    e.title
+                  )}
+                </span>
+              </li>
+            ))}
+          </ol>
+          {p.next ? (
+            <p className={styles.next}>
+              <b>Next:</b> {p.next}
+            </p>
+          ) : null}
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Run it yourself</h2>
+          <p className={styles.runNote}>{p.run.note}</p>
+          <pre className={styles.code} tabIndex={0}>
+            {p.run.code}
+          </pre>
+        </section>
 
         <footer className={styles.foot}>
-          <Link href="/work">[ALL_MISSIONS]</Link>
-          <Link href="/now">[NOW] → /NOW</Link>
+          <Link href="/work">All work</Link>
+          <Link href="/now">Now</Link>
           <a href="https://github.com/mitthoma" target="_blank" rel="noopener noreferrer">
-            [SOURCE] → GITHUB.COM/MITTHOMA
+            GitHub
           </a>
         </footer>
       </main>
