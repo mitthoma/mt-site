@@ -58,6 +58,24 @@ export const missions: Mission[] = [
       '[publish] pull request #12 opened · waiting for a person',
     ],
   },
+  {
+    mission: 'MISSION_003',
+    codename: 'Data Centers Near Me',
+    role: 'A map of every mapped U.S. data center, and how the counties around them compare with the rest on sixteen measures from federal sources.',
+    tech: 'TypeScript, Next.js, MapLibre, Python, GitHub Actions',
+    window: '2026',
+    status: 'operational',
+    href: '/work/datacentersnearme',
+    terminal: [
+      '$ node scripts/refresh-check.mjs',
+      'Data centers        updated',
+      '  1,837 running (was 1,836)',
+      '  5 added, 2 removed, 10 edited',
+      'Census measures     unchanged',
+      'Electricity (EIA)   unchanged',
+      'Jobs and pay (BLS)  unchanged',
+    ],
+  },
 ];
 
 export const operationalMissions = missions.filter((m) => m.status === 'operational');

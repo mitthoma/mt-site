@@ -10,7 +10,7 @@ export default function BrutalistProjects() {
     <section id="work" className={styles.section}>
       <div className={styles.inner}>
         <h2 className={styles.title}>Selected work</h2>
-        <p className={styles.lede}>Two projects I build in public. Both are running.</p>
+        <p className={styles.lede}>Three projects I build in public. All are running.</p>
 
         <div className={styles.cards}>
           {missions.map((m) => (

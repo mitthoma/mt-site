@@ -5,7 +5,7 @@ import styles from './work.module.css';
 
 const TITLE = 'Work';
 const DESCRIPTION =
-  'Two projects I build in public: a daily scan of which well-known websites accept a post-quantum key exchange, and a runner that gives one coding agent one issue and logs what it cost.';
+  'Three projects I build in public: a daily scan of which well-known websites accept a post-quantum key exchange, a runner that gives one coding agent one issue and logs what it cost, and a map of U.S. data centers with federal figures for the counties around them.';
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -21,7 +21,7 @@ export default function WorkIndex() {
       <main className={styles.container}>
         <header className={styles.head}>
           <h1 className={styles.name}>Work</h1>
-          <p className={styles.summary}>Two projects, both public and both running. Each page has the numbers, what went wrong, and how to run it.</p>
+          <p className={styles.summary}>Three projects, all public and all running. Each page has the numbers, what went wrong, and how to run it.</p>
         </header>
         <ul className={styles.projectList}>
           {projects.map((p) => (
