@@ -12,7 +12,7 @@ export const nightshift: Project = {
   accent: '#ffd166',
   repo: 'https://github.com/mitthoma/nightshift',
   live: null,
-  updated: '2026-12-12',
+  updated: '2026-12-13',
   why: [
     'Coding agents are good enough now that the question has moved. It is no longer whether one can write the function. It is what a codebase looks like after a month of them, and whether the setup that runs them is safe to leave alone.',
     'Most answers to that are opinions. This is an attempt to get numbers. Each run takes one issue that I wrote and labeled, hands it to an agent with a spending cap and a short list of allowed commands, and lets it do exactly one thing with the result: open a pull request.',
@@ -26,12 +26,12 @@ export const nightshift: Project = {
     'A separate job, the only one that can write, opens a pull request. It cannot merge. I merge it, fix it or close it, and the scoreboard records which.',
   ],
   figures: [
-    { value: '6', label: 'runs', note: 'All on pq-tracker. Four started by hand, two by the schedule. Too few to mean much.' },
-    { value: '4 of 5', label: 'merged as-is', note: 'Decided runs only. The fifth was merged after I fixed it, and a sixth was waiting for review.' },
-    { value: '$0.39', label: 'average cost per run', note: '$2.35 across the six, by the agent tool\'s own estimate.' },
-    { value: '0', label: 'stored API keys', note: 'The agent job trades a short-lived GitHub identity token for a short-lived model token.' },
+    { value: '7', label: 'runs', note: 'All on pq-tracker. Five started by hand, two by the schedule. Too few to mean much.' },
+    { value: '5 of 6', label: 'merged as-is', note: 'Of the runs that opened a pull request. The sixth was merged after I fixed it.' },
+    { value: '1', label: 'stopped without a change', note: 'The issue contradicted itself. The agent said so and changed nothing, for $0.34.' },
+    { value: '$0.38', label: 'average cost per run', note: '$2.69 across the seven, by the agent tool\'s own estimate.' },
   ],
-  figuresFrom: 'From the public scoreboard as it stood on December 8, 2026. The current one is in the README.',
+  figuresFrom: 'From the public scoreboard on December 13, 2026. The current one is in the README.',
   lessons: [
     {
       happened:
