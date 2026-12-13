@@ -8,15 +8,6 @@
   --background-end-rgb: 255, 255, 255;
 }
 
-@keyframes borderDash {
-  0% {
-    stroke-dashoffset: 0;
-  }
-  100% {
-    stroke-dashoffset: 100;
-  }
-}
-
 /* Performance optimizations */
 * {
   -webkit-font-smoothing: antialiased;
@@ -81,14 +72,7 @@ section {
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
 }
-
-
-
-
 
 /* old imported styling */
 
@@ -171,28 +155,6 @@ article, aside, details, figcaption, figure, footer, header, hgroup, main, menu,
 }
 
 /* corner brackets (targeting frame) */
-.inst-frame {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.inst-frame::before,
-.inst-frame::after,
-.inst-frame i::before,
-.inst-frame i::after {
-  content: '';
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  border-color: var(--inst-line-strong);
-  border-style: solid;
-  border-width: 0;
-}
-.inst-frame::before { left: 0; top: 0; border-left-width: 1px; border-top-width: 1px; }
-.inst-frame::after  { right: 0; top: 0; border-right-width: 1px; border-top-width: 1px; }
-.inst-frame i { position: absolute; inset: 0; }
-.inst-frame i::before { left: 0; bottom: 0; border-left-width: 1px; border-bottom-width: 1px; }
-.inst-frame i::after  { right: 0; bottom: 0; border-right-width: 1px; border-bottom-width: 1px; }
 
 /* telemetry text */
 .inst-tele {
@@ -205,97 +167,16 @@ article, aside, details, figcaption, figure, footer, header, hgroup, main, menu,
   white-space: nowrap;
 }
 .inst-tele b { color: #fff; font-weight: 400; }
-.inst-tele .acc { color: var(--inst-accent); }
 
 /* =====================================================================
    THE ARRAY — tracking globe (AboutSection → Satellite.tsx)
    ===================================================================== */
-.proxz-nav { transform-style: preserve-3d; }
-.proxz-nav__system {
-  perspective: 1200px;
-  position: relative;
-  z-index: 1;
-  --inst-play: running;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 28px;
-}
-
-.array {
-  position: relative;
-  width: 420px;
-  height: 420px;
-  flex: none;
-}
 
 /* reticle: hairlines + ticks */
-.array-reticle {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.array-reticle::before,
-.array-reticle::after {
-  content: '';
-  position: absolute;
-  background: var(--inst-dim);
-}
-.array-reticle::before { left: 50%; top: 0; width: 1px; height: 100%; }
-.array-reticle::after  { top: 50%; left: 0; height: 1px; width: 100%; }
-.array-ticks {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1px solid var(--inst-dim);
-  background:
-    repeating-conic-gradient(from 0deg, var(--inst-line) 0deg 0.6deg, transparent 0.6deg 15deg);
-  -webkit-mask: radial-gradient(circle, transparent 0 48.2%, #000 48.3% 50%, transparent 50.1%);
-          mask: radial-gradient(circle, transparent 0 48.2%, #000 48.3% 50%, transparent 50.1%);
-  pointer-events: none;
-}
 
 /* the globe: a wireframe sphere built from rings */
-.globe-tilt {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 300px;
-  height: 300px;
-  margin: -150px 0 0 -150px;
-  transform-style: preserve-3d;
-  transform: rotateX(-22deg) rotateZ(14deg);
-}
-.globe {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  animation: globeSpin 48s linear infinite;
-  animation-play-state: var(--inst-play, running);
-}
-@keyframes globeSpin { to { transform: rotateY(360deg); } }
-
-.gring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1px solid var(--inst-line);
-  box-sizing: border-box;
-  backface-visibility: visible;
-}
 /* meridians */
-.gring.m1 { transform: rotateY(0deg); }
-.gring.m2 { transform: rotateY(30deg); }
-.gring.m3 { transform: rotateY(60deg); }
-.gring.m4 { transform: rotateY(90deg); border-color: var(--inst-line-strong); }
-.gring.m5 { transform: rotateY(120deg); }
-.gring.m6 { transform: rotateY(150deg); }
 /* latitudes: rotateX(90) then lift and shrink */
-.gring.l0 { transform: rotateX(90deg); border-color: var(--inst-line-strong); }
-.gring.l1 { transform: rotateX(90deg) translateZ(75px) scale(0.866); }
-.gring.l2 { transform: rotateX(90deg) translateZ(-75px) scale(0.866); }
-.gring.l3 { transform: rotateX(90deg) translateZ(130px) scale(0.5); }
-.gring.l4 { transform: rotateX(90deg) translateZ(-130px) scale(0.5); }
 
 /* radar sweep on the equatorial plane */
 .sweep {
@@ -359,35 +240,9 @@ article, aside, details, figcaption, figure, footer, header, hgroup, main, menu,
 }
 
 /* scanline across the instrument */
-.array-scan {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.35);
-  animation: scanDown 5s linear infinite;
-  animation-play-state: var(--inst-play, running);
-  pointer-events: none;
-}
 @keyframes scanDown { to { transform: translateY(420px); } }
 
 /* telemetry panel: the six tracked objects */
-.array-panel {
-  width: 240px;
-  flex: none;
-  font-family: var(--inst-mono);
-}
-.array-panel .hd {
-  display: flex;
-  justify-content: space-between;
-  padding-bottom: 6px;
-  margin-bottom: 6px;
-  border-bottom: 1px solid var(--inst-line);
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  color: var(--inst-text);
-}
 .track {
   display: grid;
   grid-template-columns: 22px 1fr auto;
@@ -410,33 +265,11 @@ article, aside, details, figcaption, figure, footer, header, hgroup, main, menu,
   text-transform: none;
   color: rgba(255, 255, 255, 0.45);
 }
-.track .num { color: rgba(255, 255, 255, 0.45); }
-.track .pos { font-variant-numeric: tabular-nums; font-size: 10px; color: rgba(255, 255, 255, 0.55); }
 .track.active { color: #fff; }
-.track.active .num { color: var(--inst-accent); }
-.track.active .pos { color: var(--inst-accent); }
 .track:hover { color: #fff; }
-
-@media (max-width: 1100px) {
-  .proxz-nav__system { gap: 16px; }
-  .array-panel { width: 200px; }
-}
 @media (max-width: 768px) {
-  .proxz-nav__system {
-    flex-direction: column;
-    min-height: auto;
-    transform: none;
-    gap: 12px;
-  }
-  .array { width: 300px; height: 300px; }
-  .globe-tilt { width: 220px; height: 220px; margin: -110px 0 0 -110px; }
-  .gring.l1 { transform: rotateX(90deg) translateZ(55px) scale(0.866); }
-  .gring.l2 { transform: rotateX(90deg) translateZ(-55px) scale(0.866); }
-  .gring.l3 { transform: rotateX(90deg) translateZ(95px) scale(0.5); }
-  .gring.l4 { transform: rotateX(90deg) translateZ(-95px) scale(0.5); }
   .marker { transform: rotateY(var(--lon)) rotateX(var(--lat)) translateZ(110px); }
   @keyframes scanDown { to { transform: translateY(300px); } }
-  .array-panel { width: 300px; }
 }
 
 /* =====================================================================
@@ -516,27 +349,9 @@ article, aside, details, figcaption, figure, footer, header, hgroup, main, menu,
 .scene.ghost .cube-face::before,
 .scene.ghost .cube-face::after { display: none; }
 .scene.ghost .cube-inner { display: none; }
-.scene.ghost-a { --g: rgba(0, 255, 102, 0.95); }
-.scene.ghost-b { --g: rgba(255, 255, 255, 0.9); }
 
 .core-rig.glitch .scene.ghost { visibility: visible; }
-.core-rig.glitch .scene.ghost-a { animation: sliceA 0.38s steps(1, end) 1 forwards; }
-.core-rig.glitch .scene.ghost-b { animation: sliceB 0.38s steps(1, end) 1 forwards; }
 .core-rig.glitch .scene.main    { animation: mainJitter 0.38s steps(1, end) 1; }
-@keyframes sliceA {
-  0%   { clip-path: inset(14% -60% 62% -60%); transform: translateX(14px); }
-  22%  { clip-path: inset(-20% -60% 70% -60%); transform: translateX(-18px); }
-  46%  { clip-path: inset(38% -60% 34% -60%); transform: translateX(10px); }
-  70%  { clip-path: inset(4% -60% 84% -60%);  transform: translateX(-6px); }
-  100% { clip-path: inset(0 -60% 120% -60%);  transform: translateX(0); }
-}
-@keyframes sliceB {
-  0%   { clip-path: inset(60% -60% 10% -60%); transform: translateX(-12px); }
-  22%  { clip-path: inset(72% -60% -20% -60%); transform: translateX(16px); }
-  46%  { clip-path: inset(24% -60% 54% -60%); transform: translateX(-10px); }
-  70%  { clip-path: inset(86% -60% 0 -60%);   transform: translateX(6px); }
-  100% { clip-path: inset(0 -60% 120% -60%);  transform: translateX(0); }
-}
 @keyframes mainJitter {
   0%   { transform: translateX(-3px); clip-path: inset(-20% -60% -20% -60%); }
   22%  { transform: translateX(4px); }
@@ -562,14 +377,7 @@ article, aside, details, figcaption, figure, footer, header, hgroup, main, menu,
   100% { transform: translateY(300px); opacity: 0.2; }
 }
 /* brackets + readouts acknowledge the hit */
-.core-stage.glitch .inst-frame::before,
-.core-stage.glitch .inst-frame::after,
-.core-stage.glitch .inst-frame i::before,
-.core-stage.glitch .inst-frame i::after {
-  border-color: var(--inst-term);
-}
-.core-stage.glitch .inst-tele b,
-.core-stage.glitch .inst-tele .acc { color: var(--inst-term); }
+.core-stage.glitch .inst-tele b { color: var(--inst-term); }
 .core-stage.glitch .core-grid { filter: none; opacity: 1; }
 .core-stage.glitch::after { background: rgba(0, 255, 102, 0.6); }
 
@@ -642,12 +450,6 @@ article, aside, details, figcaption, figure, footer, header, hgroup, main, menu,
 .cube-inner i:nth-child(6) { transform: rotateX(-90deg) translateZ(27px); }
 
 /* telemetry under the stage */
-.core-tele {
-  margin-top: 6px;
-  display: flex;
-  gap: 18px;
-  justify-content: center;
-}
 
 @media (max-width: 1500px) and (min-width: 1300px) {
   .cube-container { margin-left: 5vw; }
@@ -675,20 +477,9 @@ article, aside, details, figcaption, figure, footer, header, hgroup, main, menu,
   .cube-inner i:nth-child(4) { transform: rotateY(-90deg) translateZ(22px); }
   .cube-inner i:nth-child(5) { transform: rotateX(90deg) translateZ(22px); }
   .cube-inner i:nth-child(6) { transform: rotateX(-90deg) translateZ(22px); }
-  .core-tele { gap: 12px; flex-wrap: wrap; }
 }
 
 /* engine section */
-.engine-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 400px;
-}
-
-.engine-container svg {
-  filter: drop-shadow(0 0 2px rgba(112, 230, 255, 0.3));
-}
 
 /* Custom scrollbar for audio player */
 .custom-scrollbar::-webkit-scrollbar {
@@ -858,7 +649,6 @@ article, aside, details, figcaption, figure, footer, header, hgroup, main, menu,
 
 /* size modifiers */
 .mc-lg { font-size: 0.85rem; padding: 0.9rem 1.4rem 0.9rem 1.2rem; gap: 0.7rem; }
-.mc-xl { font-size: 1rem; padding: 1.1rem 2rem 1.1rem 1.6rem; gap: 0.8rem; }
 
 /* cards (publications etc.) */
 .mc-card {
@@ -876,21 +666,6 @@ article, aside, details, figcaption, figure, footer, header, hgroup, main, menu,
 .mc-card-body { position: relative; z-index: 1; }
 
 /* chips (tech stack) */
-.mc-chip {
-  display: inline-block;
-  padding: 0.3rem 0.55rem;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.04);
-  color: #e5e7eb;
-  font-family: var(--inst-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  line-height: 1;
-  transition: border-color 0.18s ease, color 0.18s ease;
-}
-.mc-chip:hover { border-color: rgba(255, 255, 255, 0.8); color: #fff; }
-.mc-chip-sm { font-size: 0.6rem; padding: 0.22rem 0.45rem; color: #9ca3af; }
 
 /* form fields */
 .mc-field {
@@ -913,16 +688,6 @@ article, aside, details, figcaption, figure, footer, header, hgroup, main, menu,
   background: rgba(255, 255, 255, 0.05);
   box-shadow: inset 2px 0 0 var(--inst-term);
 }
-.mc-field-label {
-  display: block;
-  margin-bottom: 0.45rem;
-  font-family: var(--inst-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: #9ca3af;
-}
-.mc-field-label b { color: var(--inst-term); font-weight: 400; }
 
 /* hamburger */
 .mc-burger {
@@ -972,53 +737,8 @@ article, aside, details, figcaption, figure, footer, header, hgroup, main, menu,
 }
 
 /* scroll indicator */
-.mc-scroll {
-  position: absolute;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  font-family: var(--inst-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.24em;
-  color: #9ca3af;
-  text-transform: uppercase;
-}
-.mc-scroll i { width: 1px; height: 28px; background: linear-gradient(to bottom, rgba(255,255,255,0.6), transparent); animation: scrollPulse 1.8s ease-in-out infinite; }
-@keyframes scrollPulse { 0%, 100% { transform: scaleY(0.4); transform-origin: top; opacity: 0.4; } 50% { transform: scaleY(1); opacity: 1; } }
 
 /* ---- mission log: work + education cards ---- */
-.mc-log {
-  background: rgba(8, 8, 9, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 24px 24px;
-  transition: border-color 0.2s ease;
-}
-.mc-log::before, .mc-log::after {
-  content: ''; position: absolute; width: 10px; height: 10px; pointer-events: none;
-  border-color: var(--inst-term, #00ff66); border-style: solid; opacity: 0.9;
-}
-.mc-log::before { left: -1px; top: -1px; border-width: 1px 0 0 1px; }
-.mc-log::after  { right: -1px; bottom: -1px; border-width: 0 1px 1px 0; }
-.mc-log:hover { border-color: rgba(255, 255, 255, 0.7); }
-.mc-log-year {
-  font-family: var(--inst-mono); font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.6); border: 1px solid rgba(255, 255, 255, 0.28); padding: 0.4rem 0.6rem;
-  background: rgba(0, 0, 0, 0.6);
-}
-.mc-log-year b { color: var(--inst-term, #00ff66); font-weight: 600; }
-.mc-log h3 { font-family: var(--font-tomorrow, inherit); letter-spacing: 0.02em; }
-.mc-log h3 + p { font-family: var(--inst-mono); font-size: 0.78rem !important; letter-spacing: 0.14em; text-transform: uppercase; color: var(--inst-term, #00ff66) !important; }
-.mc-log ul { border-left: 1px solid rgba(255, 255, 255, 0.18); padding-left: 1.1rem; }
-.mc-log ul li::marker { color: var(--inst-term, #00ff66); }
-.mc-log p + div > .mc-chip, .mc-log .mc-chip { margin: 0; }
 
 /* ---- mobile top bar backdrop behind the status readout + burger ---- */
 .mc-topbar {
@@ -1032,5 +752,4 @@ article, aside, details, figcaption, figure, footer, header, hgroup, main, menu,
 /* terminals: shorter on phones */
 @media (max-width: 767px) {
   .mission-term { --term-h: 190px; height: var(--term-h) !important; }
-  .horizontal-resume-wrapper + div .mc-log { min-height: 0; }
 }
