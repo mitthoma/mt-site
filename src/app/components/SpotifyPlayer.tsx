@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
-import Visualizer from './visualizer/Visualizer';
+import dynamic from 'next/dynamic';
+import { listenTo } from './visualizer/audio';
+
+// The scene is only fetched the first time someone opens it.
+const Visualizer = dynamic(() => import('./visualizer/Visualizer'), { ssr: false });
 import { AnimatedBorderButton } from './AnimatedBorder';
 
 interface Track {
@@ -160,7 +164,11 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
             {/* Opens the full-screen visualizer, which draws from whatever is playing. */}
             <button
               type="button"
-              onClick={() => setIsVisualizerOpen(true)}
+              onClick={() => {
+                // Starting to listen has to happen inside the click itself, or some browsers refuse it.
+                if (audioRef.current) listenTo(audioRef.current);
+                setIsVisualizerOpen(true);
+              }}
               className="visualizer-open"
               style={{
                 width: '100%',
@@ -350,7 +358,7 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
       </div>
 
       {/* Visualizer */}
-      <Visualizer
+      {isVisualizerOpen && <Visualizer
         isOpen={isVisualizerOpen}
         onClose={() => setIsVisualizerOpen(false)}
         audioRef={audioRef}
@@ -370,7 +378,7 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
             setCurrentTime(seconds);
           }
         }}
-      />
+      />}
     </>
   );
 }

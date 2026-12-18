@@ -32,7 +32,7 @@ Positioning line used everywhere: **Senior Full-Stack & AI Engineer — agentic 
 - Dark, plain and matter-of-fact. The terminal touches stay small: the prompt in the header, the typed terminals on the two project cards, the music player.
 - No space or mission wording (missions, fleet, flight data, launch, telemetry), no HUD readouts, and no numbered labels on things that are not a sequence. Say what the thing is.
 - Modern means fewer gimmicks per viewport, fast first paint, and content that proves the headline. Prefer removing a flourish over adding one.
-- The music visualizer (`src/app/components/visualizer/`) is the one place that is allowed to be a spectacle. It is opened on purpose from the music player, covers the page, and none of its code loads until then. Its rules are in the comments at the top of `scene.ts`. Do not simplify it away, and do not let its look leak onto the page.
+- The music visualizer (`src/app/components/visualizer/`) is the one place that is allowed to be a spectacle. It is opened on purpose from the music player, covers the page, and its drawing code is not fetched until then. Its rules are in the comments at the top of `scene.ts`. Do not simplify it away, and do not let its look leak onto the page.
 - Mobile first: 16px side gutters, no horizontal scroll, every interactive element reachable by keyboard with a visible focus state and an accessible name.
 - One concern per PR. Never mix content changes with changes to `src/app/layout.tsx`, `src/app/globals.css`, `next.config.mjs`, or `package.json`.
 
