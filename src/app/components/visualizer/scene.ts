@@ -1,25 +1,30 @@
-// The picture: a flight down a canyon of megastructures, in rain, towards a
-// monolith that fills the end of the street. Every part is driven by the music.
+// The picture: a flight down a street of a city that never ends, at night, in
+// rain, towards a colossal concrete building that fills the far end. Every
+// part is driven by the music.
 //
-//   speed         how loud it is. Quiet passages drift, loud ones rush.
-//   towers        each one listens to its own slice of the sound. Its windows
-//                 come on and its neon burns brighter with that slice.
-//   signs         some are equalizers the size of buildings, showing the live
-//                 spectrum. The rest flicker with their tower.
-//   the monolith  the slab at the end of the canyon. The seam of light down
-//                 its middle is the waveform, and it throws rays on the bass.
-//   searchlights  swing with the middle of the sound.
-//   rain          falls harder with the high notes.
-//   lightning     behind the city, on a hard hit. Soft, and never more than
-//                 about once a second.
+//   speed        how loud it is. Quiet passages drift, loud ones rush.
+//   towers       each one listens to its own slice of the sound. Its windows
+//                come on and its neon burns brighter with that slice.
+//   adverts      the street is hung with them: signs sticking out over the
+//                traffic, boards along the walls, screens facing the camera.
+//                They are small animated pictures (see signs.ts) and each
+//                burns with its tower. Some boards show the live spectrum.
+//   the citadel  the building at the end of the street is a level meter: low
+//                notes light its lowest floors, high notes its highest, and
+//                the slot under its cap breathes with the bass.
+//   air traffic  craft in lanes along the street and crossing it.
+//   rain         falls harder with the high notes.
+//   lightning    behind the city, on a hard hit. Soft, and never more than
+//                about once a second.
 //
 // Three looks share the one scene: night (teal rain and neon), haze (amber
 // dust) and the machine's view (red, with brackets on what it is watching).
-// Changing look cross-fades the colours.
 //
 // Canvas 2D with its own perspective maths. No library, no WebGL.
 
-import { BANDS, WAVE } from './audio';
+import { BANDS } from './audio';
+import { FRAMES, WIDE, makeAdverts, type Adverts } from './signs';
+
 
 export type Look = 'night' | 'haze' | 'machine';
 
@@ -87,7 +92,12 @@ interface Tower {
   seed: number;
   neon: 0 | 1 | 2 | 3; // 0 is none
   neonAt: number;
-  sign: null | { from: number; to: number; low: number; high: number; colour: 1 | 2 | 3; bars: boolean };
+  /** A board flat against the face along the street: an advert, or the live spectrum. Measured in metres. */
+  board: null | { start: number; len: number; low: number; high: number; advert: number; phase: number; bars: boolean; colour: 1 | 2 | 3 };
+  /** Signs sticking out over the street, facing the traffic. */
+  blades: { at: number; low: number; tall: number; wide: number; advert: number; phase: number }[];
+  /** A screen on the face towards the camera. */
+  screen: null | { low: number; tall: number; advert: number; phase: number };
   beacon: boolean;
   mast: number;
 }
@@ -119,7 +129,8 @@ export class Scene {
   private r = random(2049);
   private towers: Tower[] = [];
   private rain: { x: number; y: number; z: number }[] = [];
-  private flyers: { x: number; y: number; z: number; v: number }[] = [];
+  private craftList: { cross: boolean; lead: boolean; x: number; y: number; z: number; v: number; dir: -1 | 1; seed: number }[] = [];
+  private adverts: Partial<Record<Look, Adverts>> = {};
   private bridges: { z: number; y: number }[] = [];
   private gates: { z: number; colour: 1 | 2 | 3 }[] = [];
   private skyline: { x: number; w: number; h: number }[] = [];
@@ -146,7 +157,10 @@ export class Scene {
       }
     }
     for (let i = 0; i < 520; i++) this.rain.push({ x: r(), y: r(), z: r() });
-    for (let i = 0; i < 12; i++) this.flyers.push({ x: (r() - 0.5) * STREET * 1.5, y: EYE - 70 + r() * 240, z: 100 + r() * FAR, v: r() < 0.5 ? 60 + r() * 90 : -(20 + r() * 50) });
+    for (let i = 0; i < 8; i++) this.craftList.push({ cross: false, lead: false, x: (r() - 0.5) * STREET * 1.5, y: EYE - 80 + r() * 260, z: 120 + r() * FAR * 0.7, v: i % 2 ? 50 + r() * 80 : -(20 + r() * 40), dir: 1, seed: i });
+    // Three that fly just ahead, in the same lane of traffic as the camera.
+    for (let i = 0; i < 3; i++) this.craftList.push({ cross: false, lead: true, x: (i - 1) * 46, y: EYE + 4 + i * 24, z: 120 + i * 95, v: 0, dir: 1, seed: 40 + i });
+    for (let i = 0; i < 7; i++) this.craftList.push({ cross: true, lead: false, x: (r() - 0.5) * 1000, y: EYE - 20 + r() * 260, z: 180 + r() * 900, v: 45 + r() * 60, dir: r() < 0.5 ? -1 : 1, seed: 20 + i });
     for (let i = 0; i < 2; i++) this.bridges.push({ z: 520 + i * 1080 + r() * 200, y: this.bridgeHeight() });
     for (let i = 0; i < 2; i++) this.gates.push({ z: 700 + i * GATE_EVERY, colour: i === 0 ? 2 : 1 });
     for (let i = 0; i < 46; i++) this.skyline.push({ x: (i + r() * 0.8) / 46, w: 0.008 + r() * 0.03, h: 0.03 + r() ** 2.4 * 0.22 });
@@ -165,13 +179,24 @@ export class Scene {
     const r = this.r;
     const giant = rank === 1;
     const d = giant ? 150 + r() * 260 : 70 + r() * 130;
-    const signed = !giant && r() < 0.62;
-    const low = EYE - 110 + r() * 260;
+    const w = giant ? 150 + r() * 220 : 70 + r() * 90;
+    const blades: Tower['blades'] = [];
+    if (!giant) {
+      for (let i = 0, n = 2 + Math.floor(r() * 4); i < n; i++) {
+        const tall = 24 + r() * 44;
+        // Most hang low over the street, where the people would be. A few are far up.
+        blades.push({ at: 0.05 + r() * 0.9, low: 24 + r() ** 1.7 * 340, tall, wide: tall * 0.4, advert: Math.floor(r() * 64), phase: r() * 8 });
+      }
+    }
+    const boardTall = giant ? 110 + r() * 150 : 44 + r() * 70;
+    const boardLen = Math.min(d * 0.82, boardTall * 2);
+    const boardLow = giant ? EYE + 20 + r() * 320 : EYE - 120 + r() * 300;
+    const screenTall = w * (0.26 + r() * 0.12);
     return {
       side,
       rank,
       inner: giant ? STREET + 230 + r() * 170 : STREET + r() * 44,
-      w: giant ? 150 + r() * 220 : 70 + r() * 90,
+      w,
       z,
       d,
       // Most are tall. A few are enormous.
@@ -181,12 +206,168 @@ export class Scene {
       seed: Math.floor(r() * 1e6),
       neon: r() < (giant ? 0.5 : 0.7) ? ((1 + Math.floor(r() * 3)) as 1 | 2 | 3) : 0,
       neonAt: 0.08 + r() * 0.84,
-      sign: signed
-        ? { from: 0.1 + r() * 0.3, to: 0.55 + r() * 0.35, low, high: low + 40 + r() * 110, colour: (1 + Math.floor(r() * 3)) as 1 | 2 | 3, bars: r() < 0.42 }
+      board: r() < (giant ? 0.55 : 0.7)
+        ? { start: (d - boardLen) * r(), len: boardLen, low: boardLow, high: boardLow + boardTall, advert: Math.floor(r() * 64), phase: r() * 8, bars: !giant && r() < 0.28, colour: (1 + Math.floor(r() * 3)) as 1 | 2 | 3 }
         : null,
+      blades,
+      screen: !giant && r() < 0.55 ? { low: EYE - 90 + r() * 260, tall: screenTall, advert: Math.floor(r() * 64), phase: r() * 8 } : null,
       beacon: r() < 0.7,
       mast: r() < 0.35 ? 30 + r() * 110 : 0,
     };
+  }
+
+  /**
+   * The building at the end of the street: bare concrete, far too big, with
+   * blocks hung off its sides and a wide cap. Its floors are a level meter.
+   * An invented building, not one from a film.
+   */
+  private citadel(g: CanvasRenderingContext2D, cx: number, cy: number, W: number, H: number, fogLit: Rgb, sound: Sound, t: number): void {
+    const c = this.c;
+    const u = Math.min(W * 0.17, H * 0.27);
+    const roof = cy - H * 0.5;
+    const at = (f: number) => mix(cy, roof, f);
+    const box = (x0: number, x1: number, f0: number, f1: number, haze: number) => {
+      g.fillStyle = rgba(blend(c.body, fogLit, haze));
+      g.fillRect(cx + x0 * u, at(f1), (x1 - x0) * u, at(f0) - at(f1) + 1);
+    };
+    // Buttressed wings, and the podium they stand on.
+    g.fillStyle = rgba(blend(c.body, fogLit, 0.5));
+    for (const side of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(cx + side * u * 1.02, cy + 1);
+      g.lineTo(cx + side * u * 1.02, at(0.17));
+      g.lineTo(cx + side * u * 0.6, at(0.34));
+      g.lineTo(cx + side * u * 0.3, at(0.34));
+      g.lineTo(cx + side * u * 0.3, cy + 1);
+      g.fill();
+    }
+    box(-1.2, 1.2, 0, 0.07, 0.54);
+    // The shaft, lit on one side.
+    box(-0.36, 0, 0, 0.86, 0.36);
+    box(0, 0.36, 0, 0.86, 0.27);
+    // Blocks hung off it.
+    box(-0.8, -0.36, 0.38, 0.54, 0.42);
+    box(-0.62, -0.36, 0.68, 0.77, 0.42);
+    box(0.36, 0.72, 0.56, 0.69, 0.31);
+    box(0.36, 0.58, 0.2, 0.33, 0.31);
+    // The cap, wider than the shaft, and the plant on top of it.
+    box(-0.58, 0.58, 0.88, 1, 0.3);
+    box(-0.4, -0.12, 1, 1.05, 0.3);
+    box(0.08, 0.3, 1, 1.08, 0.3);
+    g.fillRect(cx - 1, at(1.26), 2, at(1) - at(1.26));
+    // A recess down the middle, in shadow.
+    g.fillStyle = rgba(c.body, 0.55);
+    g.fillRect(cx - u * 0.03, at(0.84), u * 0.06, at(0.09) - at(0.84));
+
+    g.globalCompositeOperation = 'lighter';
+    // Its floors: low notes light the lowest, high notes the highest.
+    const floors = 30;
+    const tall = Math.max(1, u * 0.011);
+    for (let i = 0; i < floors; i++) {
+      const energy = sound.bands[Math.min(BANDS - 1, 2 + Math.floor((i / floors) * (BANDS - 10)))];
+      g.fillStyle = rgba(i % 7 === 3 ? c.cool : c.window, 0.07 + energy * 0.85);
+      const y = at(0.1 + (i / floors) * 0.74);
+      for (let k = 0; k < 10; k++) {
+        if (chance(i, k, 1) < 0.3 || k === 4 || k === 5) continue;
+        g.fillRect(cx + (-0.34 + k * 0.068) * u, y, u * 0.05, tall);
+      }
+    }
+    // A few lit rooms in the hung blocks.
+    g.fillStyle = rgba(c.window, 0.35 + sound.mid * 0.4);
+    for (let k = 0; k < 14; k++) {
+      const left = k % 2 === 0;
+      g.fillRect(cx + (left ? -0.78 + chance(k, 2, 2) * 0.36 : 0.4 + chance(k, 2, 2) * 0.26) * u, at(left ? 0.4 + chance(k, 3, 3) * 0.12 : 0.58 + chance(k, 3, 3) * 0.09), u * 0.035, tall);
+    }
+    // The slot under the cap breathes with the bass.
+    g.fillStyle = rgba(c.seam, 0.08 + sound.bass * 0.14);
+    g.fillRect(cx - u * 0.7, at(0.92), u * 1.4, u * 0.1);
+    g.fillStyle = rgba(c.seam, 0.4 + sound.bass * 0.6);
+    g.fillRect(cx - u * 0.54, at(0.875), u * 1.08, Math.max(1.5, u * 0.018));
+    // Warning lights.
+    const blink = Math.sin(t * 2.1) > 0.4 ? 1 : 0.2;
+    for (const [x, f] of [[-0.58, 1], [0.58, 1], [0, 1.26]] as const) {
+      g.fillStyle = rgba(c.beacon, 0.2 * blink);
+      g.beginPath();
+      g.arc(cx + x * u, at(f), u * 0.045, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = rgba(c.beacon, blink);
+      g.fillRect(cx + x * u - 1.5, at(f) - 1.5, 3, 3);
+    }
+    g.globalCompositeOperation = 'source-over';
+    // Its feet are lost in the murk.
+    const murk = g.createLinearGradient(0, at(0.36), 0, cy);
+    murk.addColorStop(0, rgba(fogLit, 0));
+    murk.addColorStop(1, rgba(fogLit, 0.72));
+    g.fillStyle = murk;
+    g.fillRect(cx - u * 1.4, at(0.36), u * 2.8, cy - at(0.36) + 1);
+  }
+
+  /**
+   * One craft: a dark hull with a cabin, lifters glowing underneath and
+   * running lights. Seen from the side when it crosses the street, and from
+   * behind or in front when it flies along it. An invented design.
+   * `s` is how many pixels a metre is at its distance.
+   */
+  private craft(g: CanvasRenderingContext2D, x: number, y: number, s: number, cross: boolean, dir: number, towards: boolean, hull: string, fade: number, strobe: boolean): void {
+    const c = this.c;
+    if (s * 8 < 2.5) {
+      // Too far to have a shape: a point of light.
+      g.globalCompositeOperation = 'lighter';
+      g.fillStyle = rgba(cross || towards ? c.cool : c.beacon, 0.8 * fade);
+      g.fillRect(x - 1, y - 1, 2, 2);
+      g.globalCompositeOperation = 'source-over';
+      return;
+    }
+    g.save();
+    g.translate(x, y);
+    if (cross) g.rotate(dir * -0.05);
+    g.scale(s * (cross ? dir : 1), s);
+    g.fillStyle = hull;
+    g.beginPath();
+    if (cross) {
+      // Nose to the right: a low wedge, a cabin, a tail fin.
+      g.moveTo(4.7, 0.25); g.lineTo(3.0, -0.35); g.lineTo(1.3, -1.0); g.lineTo(-1.5, -1.06); g.lineTo(-3.7, -0.55);
+      g.lineTo(-4.5, -1.55); g.lineTo(-4.9, -1.55); g.lineTo(-4.7, 0.35); g.lineTo(-3.4, 0.78); g.lineTo(3.5, 0.78);
+    } else {
+      // From behind or in front: a wide flat hull with the cabin on top.
+      g.moveTo(-2.7, 0.15); g.lineTo(-2.0, -0.45); g.lineTo(-1.0, -0.5); g.lineTo(-0.65, -1.08); g.lineTo(0.65, -1.08);
+      g.lineTo(1.0, -0.5); g.lineTo(2.0, -0.45); g.lineTo(2.7, 0.15); g.lineTo(2.0, 0.68); g.lineTo(-2.0, 0.68);
+    }
+    g.closePath();
+    g.fill();
+    g.globalCompositeOperation = 'lighter';
+    // Glass.
+    g.fillStyle = rgba(c.cool, 0.2 * fade);
+    g.beginPath();
+    if (cross) { g.moveTo(2.7, -0.38); g.lineTo(1.25, -0.9); g.lineTo(-0.5, -0.94); g.lineTo(-0.5, -0.4); }
+    else g.rect(-0.55, -1.0, 1.1, 0.44);
+    g.fill();
+    // Lifters underneath.
+    for (const at of cross ? [2.3, -2.7] : [-2.0, 2.0]) {
+      g.fillStyle = rgba(c.cool, 0.13 * fade);
+      g.beginPath(); g.ellipse(at, 1.2, 1.7, 0.75, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = rgba(blend(c.cool, [255, 255, 255], 0.5), 0.75 * fade);
+      g.beginPath(); g.ellipse(at, 0.82, 0.7, 0.16, 0, 0, Math.PI * 2); g.fill();
+    }
+    // Running lights: pale at the front, red at the back.
+    const front = rgba(blend(c.cool, [255, 255, 255], 0.6), fade);
+    const back = rgba(c.beacon, fade);
+    if (cross) {
+      g.fillStyle = front; g.fillRect(4.3, 0.05, 0.4, 0.28);
+      g.fillStyle = back; g.fillRect(-4.85, -0.25, 0.3, 0.45);
+    } else {
+      g.fillStyle = towards ? front : back;
+      g.fillRect(-2.2, 0.0, 0.95, 0.24);
+      g.fillRect(1.25, 0.0, 0.95, 0.24);
+      g.fillStyle = rgba(towards ? c.cool : c.beacon, 0.16 * fade);
+      g.beginPath(); g.ellipse(0, 0.12, 3.6, 0.9, 0, 0, Math.PI * 2); g.fill();
+    }
+    if (strobe) {
+      g.fillStyle = `rgba(255,255,255,${0.9 * fade})`;
+      g.fillRect(-0.25, 0.75, 0.5, 0.3);
+    }
+    g.restore();
+    g.globalCompositeOperation = 'source-over';
   }
 
   private makeGrain(): HTMLCanvasElement {
@@ -274,98 +455,13 @@ export class Scene {
       g.fillRect(-W * 0.1, -H * 0.1, W * 1.2, cy + H * 0.12);
     }
 
-    // Searchlights, from the far city.
-    for (let i = 0; i < 4; i++) {
-      const fromX = cx + (i - 1.5) * W * 0.2;
-      const angle = -Math.PI / 2 + Math.sin((still ? 0 : t) * (0.16 + i * 0.045) + i * 2.1) * 0.62;
-      const reach = H * 1.25;
-      const spread = 0.022 + sound.mid * 0.02;
-      const beam = g.createLinearGradient(fromX, cy, fromX + Math.cos(angle) * reach, cy + Math.sin(angle) * reach);
-      beam.addColorStop(0, rgba(c.cool, 0.05 + sound.mid * 0.22));
-      beam.addColorStop(1, rgba(c.cool, 0));
-      g.fillStyle = beam;
-      g.beginPath();
-      g.moveTo(fromX, cy);
-      g.lineTo(fromX + Math.cos(angle - spread) * reach, cy + Math.sin(angle - spread) * reach);
-      g.lineTo(fromX + Math.cos(angle + spread) * reach, cy + Math.sin(angle + spread) * reach);
-      g.fill();
-    }
     g.globalCompositeOperation = 'source-over';
 
     // The far city: too distant to come any nearer.
     g.fillStyle = rgba(blend(c.body, fogLit, 0.82));
     for (const slab of this.skyline) g.fillRect(slab.x * W * 1.1 - W * 0.05, cy - slab.h * H, slab.w * W, slab.h * H + 1);
 
-    // The monolith.
-    const mw = Math.min(W * 0.13, H * 0.21);
-    const mh = H * 0.6;
-    const mTop = cy - mh;
-    g.fillStyle = rgba(blend(c.body, fogLit, 0.3));
-    g.beginPath();
-    g.moveTo(cx - mw / 2, cy + 1);
-    g.lineTo(cx - mw * 0.4, mTop);
-    g.lineTo(cx + mw * 0.4, mTop);
-    g.lineTo(cx + mw / 2, cy + 1);
-    g.fill();
-    // Its panels.
-    g.strokeStyle = rgba(c.body, 0.28);
-    g.lineWidth = 1;
-    g.beginPath();
-    for (let i = 1; i < 16; i++) {
-      const y = mTop + (mh * i) / 16;
-      const half = mix(mw * 0.4, mw / 2, i / 16);
-      g.moveTo(cx - half, y);
-      g.lineTo(cx + half, y);
-    }
-    g.stroke();
-    // Rays thrown sideways from the seam, on the bass.
-    g.globalCompositeOperation = 'lighter';
-    const throwOut = W * (0.2 + sound.bass * 0.42);
-    for (const dir of [-1, 1]) {
-      const ray = g.createLinearGradient(cx, 0, cx + dir * throwOut, 0);
-      ray.addColorStop(0, rgba(c.seam, 0));
-      ray.addColorStop(Math.min(0.9, (mw * 0.5) / throwOut), rgba(c.seam, 0.05 + sound.bass * 0.24));
-      ray.addColorStop(1, rgba(c.seam, 0));
-      g.fillStyle = ray;
-      g.beginPath();
-      g.moveTo(cx + dir * mw * 0.42, mTop + mh * 0.16);
-      g.lineTo(cx + dir * throwOut, mTop - mh * 0.1);
-      g.lineTo(cx + dir * throwOut, cy + mh * 0.08);
-      g.lineTo(cx + dir * mw * 0.48, cy - mh * 0.06);
-      g.fill();
-    }
-    // The seam: the waveform, stood on end.
-    const sway = mw * 0.1 * (0.3 + sound.level * 1.4);
-    for (const [width, alpha] of [[mw * 0.3, 0.05], [mw * 0.1, 0.12], [5, 0.34], [1.6, 1]] as const) {
-      g.strokeStyle = rgba(c.seam, alpha);
-      g.lineWidth = width;
-      g.beginPath();
-      for (let i = 0; i < WAVE; i += 2) {
-        const y = mTop + mh * 0.04 + (i / (WAVE - 1)) * mh * 0.96;
-        const x = cx + sound.wave[i] * sway;
-        if (i === 0) g.moveTo(x, y);
-        else g.lineTo(x, y);
-      }
-      g.stroke();
-    }
-    // Above it, a projection the size of a district: rings of light, turning, that swell on the bass
-    // and drop out for an instant the way a failing projector does.
-    const holoY = mTop + mh * 0.2;
-    g.lineWidth = 1.5;
-    for (let i = 0; i < 4; i++) {
-      if (!still && chance(i, Math.floor(t * 9), 3) < 0.06) continue;
-      const energy = sound.bands[8 + i * 20];
-      const rx = mw * (0.75 + i * 0.36) * (1 + sound.bass * 0.18);
-      const ry = rx * (0.2 + 0.11 * Math.sin((still ? 0 : t) * 0.31 + i * 1.7));
-      g.strokeStyle = rgba(i % 2 ? c.neonA : c.neonB, (0.22 + energy * 0.7) * (0.6 + this.exposure * 0.4));
-      g.setLineDash([3 + i * 5, 5 + i * 3]);
-      g.lineDashOffset = (still ? 0 : t) * (26 + i * 12) * (i % 2 ? 1 : -1);
-      g.beginPath();
-      g.ellipse(cx, holoY, rx, Math.abs(ry) + 2, Math.sin((still ? 0 : t) * 0.17 + i) * 0.28, 0, Math.PI * 2);
-      g.stroke();
-    }
-    g.setLineDash([]);
-    g.globalCompositeOperation = 'source-over';
+    this.citadel(g, cx, cy, W, H, fogLit, sound, t);
 
     // The street far below: cross streets sliding towards the camera, and traffic.
     const floorNear = Math.max(NEAR, ((EYE - FLOOR_Y) * focal) / (H * 1.1 - cy));
@@ -397,7 +493,7 @@ export class Scene {
     g.globalCompositeOperation = 'source-over';
 
     // Towers and bridges, farthest first.
-    const things: { z: number; tower?: Tower; bridge?: { z: number; y: number }; gate?: { z: number; colour: 1 | 2 | 3 }; mist?: boolean }[] = [];
+    const things: { z: number; tower?: Tower; bridge?: { z: number; y: number }; gate?: { z: number; colour: 1 | 2 | 3 }; mist?: boolean; craft?: Scene['craftList'][number] }[] = [];
     for (const tower of this.towers) {
       tower.z -= step;
       if (tower.z + tower.d < NEAR) {
@@ -416,6 +512,34 @@ export class Scene {
       }
       things.push({ z: bridge.z, bridge });
     }
+    for (const craft of this.craftList) {
+      const slow = still ? 0.3 : 1;
+      if (craft.lead) {
+        // Holding station ahead: drifting nearer and farther, and weaving a little.
+        const drift = still ? 0 : t;
+        craft.z = 130 + (craft.seed - 40) * 95 + Math.sin(drift * 0.23 + craft.seed) * 55;
+        craft.x = (craft.seed - 41) * 46 + Math.sin(drift * 0.31 + craft.seed * 2) * 22;
+      } else if (craft.cross) {
+        // Crossing the street high up: it stays where it is in the city, and the camera comes to it.
+        craft.z -= step;
+        craft.x += craft.dir * craft.v * dt * slow;
+        if (craft.z < 40 || Math.abs(craft.x) > 900) {
+          craft.z = 320 + this.r() * 900;
+          craft.dir = this.r() < 0.5 ? -1 : 1;
+          craft.x = -craft.dir * (420 + this.r() * 380);
+          craft.y = EYE - 20 + this.r() * 260;
+        }
+      } else {
+        // In the lanes along the street. Oncoming ones close fast. The rest are overtaken slowly.
+        craft.z -= (craft.v > 0 ? this.speed + craft.v : Math.max(8, this.speed + craft.v) * 0.3) * dt * slow;
+        if (craft.z < NEAR + 4) {
+          craft.z = craft.v > 0 ? FAR * (0.5 + this.r() * 0.4) : 500 + this.r() * 900;
+          craft.x = (this.r() - 0.5) * STREET * 1.5;
+          craft.y = EYE - 80 + this.r() * 260;
+        }
+      }
+      things.push({ z: craft.z, craft });
+    }
     for (const gate of this.gates) {
       gate.z -= step;
       if (gate.z < NEAR) {
@@ -432,7 +556,18 @@ export class Scene {
     let watchedEnergy = 0.12;
     const seeY = (z: number) => (H * 0.62 * z) / focal;
 
+    const look_ = LOOKS[look];
+    const adverts = (this.adverts[look] ??= makeAdverts(rgba(look_.neonA), rgba(look_.neonB), rgba(look_.neonC), rgba(blend(look_.body, [0, 0, 0], 0.35))));
+    // The first frame's clock can read a hair before zero, so the remainder is kept positive.
+    const frameOf = (phase: number) => ((Math.floor((still ? 0 : t) * 2.5 + phase) % FRAMES) + FRAMES) % FRAMES;
+
     for (const thing of things) {
+      if (thing.craft) {
+        const { x, y, z, cross, dir, v, seed, lead } = thing.craft;
+        const thick = fogAt(z);
+        this.craft(g, px(x, z), py(y + (still ? 0 : Math.sin(t * 0.9 + seed) * 1.5), z), (focal / z) * 1.7, cross, dir, v > 0 && !lead, rgba(blend(c.body, fogLit, thick * 0.92)), 1 - thick * 0.8, Math.sin(t * 5 + seed * 2.3) > 0.93);
+        continue;
+      }
       if (thing.mist) {
         const thick = fogAt(thing.z);
         const sheet = g.createLinearGradient(0, cy - H * 0.5, 0, cy + H * 0.34);
@@ -477,9 +612,18 @@ export class Scene {
         g.fillStyle = rgba(blend(c.body, fogLit, fog));
         g.fillRect(left, top, right - left, Math.max(1, bottom - top));
         g.globalCompositeOperation = 'lighter';
-        g.fillStyle = rgba(c.window, (1 - fog) * (0.5 + sound.mid * 0.5));
-        const dot = clamp((focal / z) * 2, 0.8, 5);
-        for (let i = 0; i < 11; i++) g.fillRect(mix(left, right, (i + 0.5) / 11) - dot / 2, bottom - dot * 0.2, dot * 1.6, dot);
+        // A string of lanterns under it.
+        const dot = clamp((focal / z) * 2.6, 1, 8);
+        for (let i = 0; i < 13; i++) {
+          const x = mix(left, right, (i + 0.5) / 13);
+          const hang = bottom + dot * (1.2 + Math.sin((i / 12) * Math.PI) * 2.2);
+          g.fillStyle = rgba(c.neonC, (1 - fog) * 0.16);
+          g.beginPath();
+          g.arc(x, hang, dot * 2.6, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = rgba(blend(c.neonC, [255, 255, 255], 0.35), (1 - fog) * (0.6 + sound.mid * 0.4));
+          g.fillRect(x - dot * 0.5, hang - dot * 0.7, dot, dot * 1.4);
+        }
         g.globalCompositeOperation = 'source-over';
         continue;
       }
@@ -602,60 +746,85 @@ export class Scene {
           }
         }
       }
-      // A sign on that face. Some show the spectrum itself, the size of a building.
-      if (tower.sign && tower.z + tower.d * tower.sign.from > NEAR + 6) {
-        const s = tower.sign;
-        const za = tower.z + tower.d * s.from;
-        const zb = tower.z + tower.d * s.to;
-        const fade = 1 - fogAt(za) * 0.82;
-        const colour = neon[s.colour];
-        const glow = (0.25 + energy * 0.75) * fade;
+      // A board flat against that face: an advert, or the spectrum the size of a building.
+      if (tower.board && tower.z + tower.board.start > NEAR + 6) {
+        const b = tower.board;
+        const za = tower.z + b.start;
+        const zb = za + b.len;
+        const fade = (1 - fogAt(za) * 0.88) * clamp((za - 24) / 110, 0, 1);
+        const bright = (0.45 + energy * 0.55) * fade;
         const x = (z: number) => px(inner - tower.side * 1.5, z);
-        const quad = (a: number, b: number, lo: number, hi: number) => {
+        const quad = (a: number, e: number, lo: number, hi: number) => {
           g.moveTo(x(a), py(hi, a));
-          g.lineTo(x(b), py(hi, b));
-          g.lineTo(x(b), py(lo, b));
+          g.lineTo(x(e), py(hi, e));
+          g.lineTo(x(e), py(lo, e));
           g.lineTo(x(a), py(lo, a));
           g.closePath();
         };
-        g.fillStyle = rgba(colour, 0.1 * glow);
-        g.beginPath();
-        quad(za - 4, zb + 4, s.low - 5, s.high + 5);
-        g.fill();
-        g.strokeStyle = rgba(colour, 0.7 * glow);
-        g.lineWidth = clamp((focal / za) * 1.2, 0.6, 2.5);
-        g.beginPath();
-        quad(za, zb, s.low, s.high);
-        g.stroke();
-        g.fillStyle = rgba(colour, 0.85 * glow);
-        g.beginPath();
-        if (s.bars) {
+        const advert = adverts.wide[b.advert % adverts.wide.length];
+        const colour = neon[b.bars ? b.colour : advert.colour];
+        if (b.bars) {
+          g.strokeStyle = rgba(colour, 0.7 * bright);
+          g.lineWidth = clamp((focal / za) * 1.2, 0.6, 2.5);
+          g.beginPath();
+          quad(za, zb, b.low, b.high);
+          g.stroke();
+          g.fillStyle = rgba(colour, 0.9 * bright);
+          g.beginPath();
           const count = 9;
           for (let i = 0; i < count; i++) {
-            const a = mix(za, zb, (i + 0.14) / count);
-            const b = mix(za, zb, (i + 0.86) / count);
             const level = sound.bands[Math.min(BANDS - 1, 3 + Math.floor((i / count) * (BANDS - 20)))];
-            quad(a, b, s.low + 4, s.low + 4 + (s.high - s.low - 8) * clamp(0.06 + level, 0, 1));
+            quad(mix(za, zb, (i + 0.14) / count), mix(za, zb, (i + 0.86) / count), b.low + 4, b.low + 4 + (b.high - b.low - 8) * clamp(0.06 + level, 0, 1));
           }
-        } else {
-          // Made-up marks, not letters: blocks of differing weight, fixed per sign.
-          const count = 3 + (tower.seed % 3);
-          for (let i = 0; i < count; i++) {
-            // A tube that has failed, for a moment.
-            if (chance(tower.seed, i, Math.floor(t * 3)) < 0.04 + (1 - energy) * 0.05) continue;
-            const a = mix(za, zb, (i + 0.16) / count);
-            const b = mix(za, zb, (i + 0.84) / count);
-            const cut = chance(tower.seed, i, 5);
-            quad(a, b, mix(s.low, s.high, 0.16 + (cut < 0.3 ? 0.3 : 0)), mix(s.low, s.high, 0.84 - (cut > 0.7 ? 0.3 : 0)));
+          g.fill();
+        } else if (fade > 0.08) {
+          // The picture is laid along the wall in upright strips, each a little narrower than the last.
+          const image = advert.frames[frameOf(b.phase)];
+          const strips = clamp(Math.ceil(Math.abs(x(zb) - x(za)) / 9), 4, 20);
+          g.globalCompositeOperation = 'source-over';
+          g.globalAlpha = Math.min(1, bright + 0.2);
+          for (let i = 0; i < strips; i++) {
+            const z1 = mix(za, zb, i / strips);
+            const z2 = mix(za, zb, (i + 1) / strips);
+            const zm = (z1 + z2) / 2;
+            const top = py(b.high, zm);
+            g.drawImage(image, (i / strips) * WIDE.w, 0, WIDE.w / strips, WIDE.h, Math.min(x(z1), x(z2)) - 0.4, top, Math.abs(x(z2) - x(z1)) + 0.8, py(b.low, zm) - top);
           }
+          g.globalAlpha = 1;
+          g.globalCompositeOperation = 'lighter';
         }
-        g.fill();
         if (energy > watchedEnergy && za < 900 && za > 60) {
           watchedEnergy = energy;
           const left = Math.min(x(za), x(zb));
-          const top = Math.min(py(s.high, za), py(s.high, zb));
-          watched = { x: left, y: top, w: Math.abs(x(zb) - x(za)), h: Math.max(py(s.low, za), py(s.low, zb)) - top };
+          const top = Math.min(py(b.high, za), py(b.high, zb));
+          watched = { x: left, y: top, w: Math.abs(x(zb) - x(za)), h: Math.max(py(b.low, za), py(b.low, zb)) - top };
         }
+      }
+      // Signs and screens that face the camera are plain rectangles, so they are pasted on whole.
+      const paste = (image: HTMLCanvasElement, xa: number, xb: number, top: number, bottom: number, bright: number) => {
+        const left = Math.min(xa, xb);
+        const width = Math.abs(xb - xa);
+        if (width < 1.5 || bottom < 0 || top > H || left > W || left + width < 0) return;
+        g.globalCompositeOperation = 'source-over';
+        g.globalAlpha = Math.min(1, bright + 0.2);
+        g.drawImage(image, left, top, width, bottom - top);
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = 'lighter';
+      };
+      if (tower.screen && tower.z > NEAR + 6) {
+        const advert = adverts.wide[tower.screen.advert % adverts.wide.length];
+        const bright = (0.45 + energy * 0.55) * (1 - fog0 * 0.9);
+        if (bright > 0.06) paste(advert.frames[frameOf(tower.screen.phase)], px(inner + tower.side * tower.w * 0.12, tower.z), px(inner + tower.side * tower.w * 0.88, tower.z), py(tower.screen.low + tower.screen.tall, tower.z), py(tower.screen.low, tower.z), bright);
+      }
+      for (const blade of tower.blades) {
+        const z = tower.z + tower.d * blade.at;
+        if (z < NEAR + 8) continue;
+        const bright = (0.5 + energy * 0.5) * (1 - fogAt(z) * 0.9);
+        if (bright < 0.06) continue;
+        const advert = adverts.tall[blade.advert % adverts.tall.length];
+        // A lamp that has failed, for a moment.
+        if (!still && chance(tower.seed, blade.advert, Math.floor(t * 4)) < 0.015) continue;
+        paste(advert.frames[frameOf(blade.phase)], px(inner - tower.side * 3, z), px(inner - tower.side * (3 + blade.wide), z), py(blade.low + blade.tall, z), py(blade.low, z), bright);
       }
       // A mast, and a warning light on top.
       if (tower.z > NEAR) {
@@ -686,33 +855,7 @@ export class Scene {
       g.globalCompositeOperation = 'source-over';
     }
 
-    // Craft in the air lanes: pale coming towards, red going away, each dragging its light.
     g.globalCompositeOperation = 'lighter';
-    for (const f of this.flyers) {
-      f.z -= (f.v > 0 ? this.speed + f.v : (this.speed + f.v) * 0.35) * dt * (still ? 0.3 : 1);
-      if (f.z < NEAR || f.z > FAR) {
-        f.z = f.v > 0 ? FAR * (0.6 + this.r() * 0.4) : 60 + this.r() * 300;
-        f.x = (this.r() - 0.5) * STREET * 1.5;
-        f.y = EYE - 70 + this.r() * 240;
-      }
-      const fade = 1 - fogAt(f.z) * 0.8;
-      const colour = f.v > 0 ? c.cool : c.beacon;
-      const x = px(f.x, f.z);
-      const y = py(f.y, f.z);
-      const tail = Math.max(NEAR, f.z + (f.v > 0 ? 70 : -30) * (0.5 + this.speed / 160));
-      const size = clamp((focal / f.z) * 2.4, 1, 9);
-      g.strokeStyle = rgba(colour, 0.5 * fade);
-      g.lineWidth = size * 0.7;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(px(f.x, tail), py(f.y, tail));
-      g.stroke();
-      g.fillStyle = rgba(colour, fade);
-      g.fillRect(x - size / 2, y - size / 2, size, size);
-      // The wide, flat flare a lens makes of a point of light.
-      g.fillStyle = rgba(colour, 0.2 * fade);
-      g.fillRect(x - size * 7, y - 0.6, size * 14, 1.2);
-    }
 
     // Rain, or in the haze, dust. It falls past the camera, so it also streams outwards from the middle.
     const fall = still ? 0 : 0.55 + sound.high * 1.5;

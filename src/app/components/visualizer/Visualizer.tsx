@@ -105,9 +105,10 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
     let before = performance.now();
     const start = before;
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - before) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - before) / 1000));
       before = now;
-      const t = (now - start) / 1000;
+      // The browser's frame time can be a moment earlier than the time the loop was started at.
+      const t = Math.max(0, (now - start) / 1000);
       const listening = live.current.isPlaying && read(heard.bands, heard.wave);
       for (let i = 0; i < BANDS; i++) {
         // With nothing playing the city still breathes, slowly, so the screen is never dead.
