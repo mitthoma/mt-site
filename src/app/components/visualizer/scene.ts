@@ -21,6 +21,24 @@
 //                from behind and pulls away.
 //   the beat     on a kick: the camera surges, every light jumps, a wave of
 //                light races down the street. Off with the rest.
+//   the street   the flight is low, a few storeys up, so the street is seen:
+//                a wet road, pavements, lamp posts, people under umbrellas,
+//                food stalls (see street.ts), shop fronts at the foot of
+//                every tower, and crossings where side streets cut through.
+//                No building stands across a side street, and that is the
+//                only place craft cross, so none ever flies through a wall.
+//                Craft in the street itself are drawn after every tower:
+//                whatever wall lies behind one on screen is farther off than
+//                it is, so sorting them in with the towers only ever hid them
+//                behind a wall they were in front of.
+//                Nothing drives on the road. The cars there are parked.
+//   the face     the largest screens show a woman with a blue bob (see
+//                signs.ts). An invented face, not anyone's, and blue in
+//                every look, the one cold thing in the red one. She is in three
+//                places: on the front of a building wherever the one before
+//                it is set back behind a square, which is the only way a
+//                front can be seen from the street; standing on some of the
+//                bridges; and, cropped to her eyes, on some wall boards.
 //   rain         always, and light: enough to wet the air, not to hide the city.
 //
 // Three looks share the one scene: night (teal rain and neon), haze (amber)
@@ -30,7 +48,9 @@
 
 import { BANDS } from './audio';
 import { JETS, LAMPS, LENGTH, PODS, buildCraft, drawCraft } from './mesh';
+import { faceFrame } from './portrait';
 import { FRAMES, WIDE, makeAdverts, type Adverts } from './signs';
+import { lamp, parked, person, stall, vent, type Pen, type Person, type Stall } from './street';
 
 
 export type Look = 'night' | 'haze' | 'machine';
@@ -80,11 +100,16 @@ const LOOKS: Record<Look, Colours> = {
 
 /** World measurements, roughly in metres. The camera flies along +z down the middle of the street. */
 const STREET = 105; // half its width
-const EYE = 170; // how high the camera flies
+const EYE = 15; // how high the camera flies: a few storeys up, low enough to see the street
+/** Half the road. The pavement runs from here to the buildings. */
+const KERB = 70;
+/** A side street cuts across every this many metres, and is this wide each side of its middle. */
+const CROSSING = 230;
+const CROSSING_HALF = 24;
 const NEAR = 10;
 const FAR = 2300;
 const FOG = 0.0011;
-const FLOOR_Y = 15;
+const FLOOR_Y = 0;
 const WINDOW_ROW = 10;
 const WINDOW_COL = 9;
 /** How far apart the walls of light across the street are. */
@@ -111,6 +136,8 @@ interface Tower {
   blades: { at: number; low: number; tall: number; wide: number; advert: number; phase: number }[];
   /** A screen on the face towards the camera. */
   screen: null | { low: number; tall: number; advert: number; phase: number };
+  /** The portrait, on the face towards the camera. On the giants it is the size of a tower. */
+  poster: null | { low: number; tall: number; wide: number; at: number; phase: number };
   beacon: boolean;
   mast: number;
 }
@@ -144,13 +171,17 @@ export class Scene {
   private rain: { x: number; y: number; z: number }[] = [];
   private craftList: { kind: 'lead' | 'cross' | 'oncoming' | 'slow' | 'passing'; x: number; y: number; z: number; v: number; dir: -1 | 1; seed: number; lean: number }[] = [];
   private model = buildCraft();
+  private people: Person[] = [];
+  private stalls: Stall[] = [];
   private sincePass = 0;
   private nextPass = 4;
   private waves: number[] = [];
   private lastKick = 0;
   private lens: { x: number; y: number; r: number; v: number }[] = [];
   private adverts: Partial<Record<Look, Adverts>> = {};
-  private bridges: { z: number; y: number }[] = [];
+  private bridges: { z: number; y: number; face: boolean }[] = [];
+  /** How far back from the street the last building on each side stands. */
+  private lastInner: Record<number, number> = { [-1]: STREET, 1: STREET };
   private gates: { z: number; colour: 1 | 2 | 3 }[] = [];
   private skyline: { x: number; w: number; h: number }[] = [];
   private grain: HTMLCanvasElement | null = null;
@@ -171,20 +202,22 @@ export class Scene {
         while (z < FAR) {
           const tower = this.build(side, rank, z);
           this.towers.push(tower);
-          z += tower.d + this.gap(rank);
+          z = tower.z + tower.d + this.gap(rank);
         }
       }
     }
     for (let i = 0; i < 300; i++) this.rain.push({ x: r(), y: r(), z: r() });
-    for (let i = 0; i < 3; i++) this.craftList.push({ kind: 'lead', x: 0, y: EYE + 2 + i * 22, z: 90 + i * 60, v: 0, dir: 1, seed: 40 + i, lean: 0 });
-    for (let i = 0; i < 4; i++) this.craftList.push({ kind: 'oncoming', x: (r() - 0.5) * STREET * 1.5, y: EYE - 70 + r() * 240, z: 300 + r() * FAR * 0.6, v: 60 + r() * 80, dir: 1, seed: i, lean: 0 });
+    for (let i = 0; i < 3; i++) this.craftList.push({ kind: 'lead', x: 0, y: EYE + 3 + i * 9, z: 90 + i * 60, v: 0, dir: 1, seed: 40 + i, lean: 0 });
+    for (let i = 0; i < 4; i++) this.craftList.push({ kind: 'oncoming', x: (r() - 0.5) * 110, y: EYE - 3 + r() * 56, z: 300 + r() * FAR * 0.6, v: 60 + r() * 80, dir: 1, seed: i, lean: 0 });
     // Slow ones in the lanes either side of the camera's own, to be overtaken close by.
-    for (let i = 0; i < 4; i++) this.craftList.push({ kind: 'slow', x: (i % 2 ? 1 : -1) * (24 + r() * 44), y: EYE - 24 + r() * 52, z: 220 + i * 260 + r() * 120, v: 30 + r() * 40, dir: 1, seed: 8 + i, lean: 0 });
-    for (let i = 0; i < 6; i++) this.craftList.push({ kind: 'cross', x: (r() - 0.5) * 900, y: EYE - 10 + r() * 220, z: 140 + r() * 700, v: 40 + r() * 55, dir: r() < 0.5 ? -1 : 1, seed: 20 + i, lean: 0 });
+    for (let i = 0; i < 4; i++) this.craftList.push({ kind: 'slow', x: (i % 2 ? 1 : -1) * (22 + r() * 34), y: EYE - 3 + r() * 40, z: 220 + i * 260 + r() * 120, v: 30 + r() * 40, dir: 1, seed: 8 + i, lean: 0 });
+    for (let i = 0; i < 6; i++) this.craftList.push({ kind: 'cross', x: (r() - 0.5) * 900, y: EYE + 6 + r() * 60, z: (1 + (i % 4)) * CROSSING, v: 40 + r() * 55, dir: r() < 0.5 ? -1 : 1, seed: 20 + i, lean: 0 });
     // Waiting off screen behind the camera until a hard hit calls one past.
     for (let i = 0; i < 2; i++) this.craftList.push({ kind: 'passing', x: 0, y: EYE, z: FAR * 2, v: 0, dir: 1, seed: 60 + i, lean: 0 });
+    for (let i = 0; i < 64; i++) this.people.push({ x: (r() < 0.5 ? -1 : 1) * (KERB + 3 + r() * 17), z: 40 + r() * 470, pace: (r() < 0.5 ? -1 : 1) * (0.9 + r() * 0.8), seed: Math.floor(r() * 1000), umbrella: (r() < 0.78 ? 1 + Math.floor(r() * 3) : 0) as 0 | 1 | 2 | 3 });
+    for (let i = 0; i < 11; i++) this.stalls.push({ side: i % 2 ? 1 : -1, z: 60 + i * 58 + r() * 30, seed: Math.floor(r() * 1000), colour: (1 + Math.floor(r() * 3)) as 1 | 2 | 3 });
     for (let i = 0; i < 6; i++) this.lens.push({ x: r(), y: r(), r: 2 + r() * 4, v: 0.01 + r() * 0.04 });
-    for (let i = 0; i < 2; i++) this.bridges.push({ z: 520 + i * 1080 + r() * 200, y: this.bridgeHeight() });
+    for (let i = 0; i < 3; i++) this.bridges.push({ z: CROSSING * (2.5 + i * 3), y: this.bridgeHeight(), face: i !== 1 });
     for (let i = 0; i < 2; i++) this.gates.push({ z: 700 + i * GATE_EVERY, colour: i === 0 ? 2 : 1 });
     for (let i = 0; i < 46; i++) this.skyline.push({ x: (i + r() * 0.8) / 46, w: 0.008 + r() * 0.03, h: 0.03 + r() ** 2.4 * 0.22 });
   }
@@ -194,31 +227,48 @@ export class Scene {
   }
 
   private bridgeHeight(): number {
-    // Never level with the camera, or it would be flown through.
-    return this.r() < 0.6 ? EYE + 90 + this.r() * 260 : EYE - 60 - this.r() * 70;
+    // Above anything that flies. Nothing in the air goes higher than about eighty metres.
+    return 96 + this.r() * 190;
   }
 
   private build(side: -1 | 1, rank: 0 | 1, z: number): Tower {
     const r = this.r;
     const giant = rank === 1;
-    const d = giant ? 150 + r() * 260 : 70 + r() * 130;
+    let d = giant ? 150 + r() * 260 : 70 + r() * 130;
+    // No building stands across a side street: it starts after one and stops before the next.
+    let world = z + this.travelled;
+    const nearest = Math.round(world / CROSSING) * CROSSING;
+    if (Math.abs(world - nearest) < CROSSING_HALF) world = nearest + CROSSING_HALF;
+    const next = (Math.floor((world + CROSSING_HALF) / CROSSING) + 1) * CROSSING - CROSSING_HALF;
+    if (next - world < 45) {
+      world = next + CROSSING_HALF * 2;
+      d = Math.min(d, CROSSING - CROSSING_HALF * 2 - 2);
+    } else d = Math.min(d, next - world);
+    z = world - this.travelled;
     const w = giant ? 150 + r() * 220 : 70 + r() * 90;
+    // Now and then one stands well back behind a square, and the next one's front shows.
+    const before = this.lastInner[side];
+    const square = !giant && before < STREET + 50 && r() < 0.16;
+    const inner = giant ? STREET + 230 + r() * 170 : square ? STREET + 80 + r() * 60 : STREET + r() * 30;
+    const shown = giant ? 0 : before - inner;
+    if (!giant) this.lastInner[side] = inner;
+    const posterWide = giant ? 110 + r() * 130 : Math.min(shown - 8, w * 0.92);
     const blades: Tower['blades'] = [];
     if (!giant) {
       for (let i = 0, n = 2 + Math.floor(r() * 4); i < n; i++) {
         const tall = 24 + r() * 44;
         // Most hang low over the street, where the people would be. A few are far up.
-        blades.push({ at: 0.05 + r() * 0.9, low: 24 + r() ** 1.7 * 340, tall, wide: tall * 0.4, advert: Math.floor(r() * 64), phase: r() * 8 });
+        blades.push({ at: 0.05 + r() * 0.9, low: EYE + 2 + r() ** 1.6 * 230, tall, wide: tall * 0.4, advert: Math.floor(r() * 64), phase: r() * 8 });
       }
     }
     const boardTall = giant ? 110 + r() * 150 : 44 + r() * 70;
     const boardLen = Math.min(d * 0.82, boardTall * 2);
-    const boardLow = giant ? EYE + 20 + r() * 320 : EYE - 120 + r() * 300;
+    const boardLow = giant ? 70 + r() * 320 : 14 + r() * 210;
     const screenTall = w * (0.26 + r() * 0.12);
     return {
       side,
       rank,
-      inner: giant ? STREET + 230 + r() * 170 : STREET + r() * 44,
+      inner,
       w,
       z,
       d,
@@ -233,7 +283,10 @@ export class Scene {
         ? { start: (d - boardLen) * r(), len: boardLen, low: boardLow, high: boardLow + boardTall, advert: Math.floor(r() * 64), phase: r() * 8, bars: !giant && r() < 0.28, colour: (1 + Math.floor(r() * 3)) as 1 | 2 | 3 }
         : null,
       blades,
-      screen: !giant && r() < 0.55 ? { low: EYE - 90 + r() * 260, tall: screenTall, advert: Math.floor(r() * 64), phase: r() * 8 } : null,
+      screen: !giant && r() < 0.5 ? { low: 110 + r() * 150, tall: screenTall, advert: Math.floor(r() * 64), phase: r() * 8 } : null,
+      poster: giant
+        ? r() < 0.65 ? { low: 90 + r() * 200, tall: posterWide / 0.62, wide: posterWide, at: w * 0.5, phase: r() * 8 } : null
+        : shown > 50 ? { low: 13 + r() * 14, tall: posterWide / 0.62, wide: posterWide, at: 4 + posterWide / 2, phase: r() * 8 } : null,
       beacon: r() < 0.7,
       mast: r() < 0.35 ? 30 + r() * 110 : 0,
     };
@@ -460,7 +513,8 @@ export class Scene {
 
     // The flight.
     const beat = still ? 0 : sound.beat;
-    const wantedSpeed = still ? 22 : 50 + sound.level * 260 + beat * 520;
+    // Low over a street with people in it, the pace is a craft's cruise, not a dive.
+    const wantedSpeed = still ? 8 : 14 + sound.level * 40 + beat * 520;
     // It leaps forward on a kick and eases off after it.
     this.speed += (wantedSpeed - this.speed) * Math.min(1, dt * (wantedSpeed > this.speed ? 9 : 1.8));
     const step = this.speed * dt;
@@ -481,8 +535,8 @@ export class Scene {
     const waiting = this.craftList.find((craft) => craft.kind === 'passing' && craft.z > FAR);
     if (waiting && !still && (this.sincePass > this.nextPass || (kicked && sound.pulse > 0.8 && this.sincePass > 1.5))) {
       waiting.dir = this.r() < 0.5 ? -1 : 1;
-      waiting.x = waiting.dir * (26 + this.r() * 34);
-      waiting.y = EYE - 22 + this.r() * 50;
+      waiting.x = waiting.dir * (24 + this.r() * 30);
+      waiting.y = EYE - 3 + this.r() * 28;
       waiting.z = 2;
       waiting.v = 70 + this.r() * 90;
       this.sincePass = 0;
@@ -508,7 +562,7 @@ export class Scene {
     const focal = Math.max(W, H * 1.05) * 0.5 * (1 + beat * 0.07);
     const jolt = beat * beat * Math.min(W, H) * 0.012;
     const cx = W / 2 + (still ? 0 : Math.sin(t * 0.11) * W * 0.012 + (Math.random() - 0.5) * jolt);
-    const cy = H * 0.6 + (still ? 0 : Math.sin(t * 0.17) * H * 0.008 + (Math.random() - 0.5) * jolt);
+    const cy = H * 0.57 + (still ? 0 : Math.sin(t * 0.17) * H * 0.008 + (Math.random() - 0.5) * jolt);
     const px = (x: number, z: number) => cx + (x * focal) / z;
     const py = (y: number, z: number) => cy - ((y - EYE) * focal) / z;
     const fogAt = (z: number) => 1 - Math.exp(-z * FOG);
@@ -556,43 +610,65 @@ export class Scene {
 
     this.citadel(g, cx, cy, W, H, fogLit, sound, t, beat);
 
-    // The street far below: cross streets sliding towards the camera, and traffic.
-    const floorNear = Math.max(NEAR, ((EYE - FLOOR_Y) * focal) / (H * 1.1 - cy));
-    g.fillStyle = rgba(blend(c.body, fogLit, 0.55));
-    g.beginPath();
-    g.moveTo(px(-STREET, floorNear), py(FLOOR_Y, floorNear));
-    g.lineTo(px(STREET, floorNear), py(FLOOR_Y, floorNear));
-    g.lineTo(px(STREET, FAR), py(FLOOR_Y, FAR));
-    g.lineTo(px(-STREET, FAR), py(FLOOR_Y, FAR));
-    g.fill();
+    // The street: a wet road between two pavements, with side streets cutting across it.
+    const floorNear = Math.max(NEAR, (EYE * focal) / (H * 1.12 - cy));
+    const ground = (x0: number, x1: number, z0: number, z1: number) => {
+      g.beginPath();
+      g.moveTo(px(x0, z0), py(0, z0));
+      g.lineTo(px(x1, z0), py(0, z0));
+      g.lineTo(px(x1, z1), py(0, z1));
+      g.lineTo(px(x0, z1), py(0, z1));
+      g.fill();
+    };
+    g.fillStyle = rgba(blend(c.body, fogLit, 0.4));
+    ground(-STREET - 170, STREET + 170, floorNear, FAR);
+    const road = g.createLinearGradient(0, cy, 0, H);
+    road.addColorStop(0, rgba(blend(c.body, fogLit, 0.6)));
+    road.addColorStop(0.45, rgba(blend(c.body, fogLit, 0.14)));
+    road.addColorStop(1, rgba(c.body));
+    g.fillStyle = road;
+    ground(-KERB, KERB, floorNear, FAR);
+    // The signs' colours lie on the wet road: one side's from the left, the other's from the right.
     g.globalCompositeOperation = 'lighter';
-    for (let k = 0; k < 10; k++) {
-      const z = (k + 1) * 230 - (this.travelled % 230);
-      if (z < floorNear) continue;
-      const fade = 1 - fogAt(z) * 0.8;
-      g.fillStyle = rgba(c.floor, Math.min(1, (0.16 + sound.bass * 0.3) * fade * lit(z)));
-      g.fillRect(px(-STREET, z), py(FLOOR_Y, z), px(STREET, z) - px(-STREET, z), clamp((focal / z) * 5, 1, 9));
-    }
-    // Each wave shows on the street itself as a bar of light rushing at the camera.
+    const sheen = g.createLinearGradient(cx - W * 0.5, 0, cx + W * 0.5, 0);
+    sheen.addColorStop(0, rgba(c.neonA, 0.2));
+    sheen.addColorStop(0.5, rgba(c.neonC, 0.03));
+    sheen.addColorStop(1, rgba(c.neonB, 0.2));
+    g.fillStyle = sheen;
+    ground(-KERB, KERB, floorNear, FAR);
     for (const at of waves) {
       if (at < floorNear) continue;
       g.fillStyle = rgba(blend(c.seam, [255, 255, 255], 0.4), 0.5 * (1 - fogAt(at) * 0.6));
-      g.fillRect(px(-STREET, at), py(FLOOR_Y, at), px(STREET, at) - px(-STREET, at), clamp((focal / at) * 16, 2, 40));
-    }
-    for (let k = 0; k < 44; k++) {
-      const lane = (k % 4) - 1.5;
-      const away = lane > 0;
-      const moved = away ? -this.travelled * 0.45 + t * 40 : this.travelled * 1.7 - t * 40;
-      const z = (((k * 137.5 - moved) % FAR) + FAR) % FAR;
-      if (z < floorNear) continue;
-      const size = clamp((focal / z) * 2.2, 0.8, 4);
-      g.fillStyle = rgba(away ? c.beacon : c.cool, (1 - fogAt(z) * 0.85) * 0.8);
-      g.fillRect(px(lane * 26, z) - size / 2, py(FLOOR_Y, z) - size / 2, size * (1 + this.speed / 120), size);
+      ground(-KERB, KERB, at, at + 12);
     }
     g.globalCompositeOperation = 'source-over';
-
+    // Kerbs, the broken line down the middle, and a crossing either side of each side street.
+    g.strokeStyle = rgba(blend(c.side, fogLit, 0.95), 0.55);
+    g.lineWidth = 1.4;
+    g.beginPath();
+    for (const x of [-KERB, KERB]) { g.moveTo(px(x, floorNear), py(0, floorNear)); g.lineTo(px(x, FAR), py(0, FAR)); }
+    g.stroke();
+    g.fillStyle = rgba(c.window);
+    for (let z = Math.ceil((this.travelled + floorNear) / 24) * 24 - this.travelled; z < 800; z += 24) {
+      g.globalAlpha = (1 - fogAt(z)) * 0.6;
+      ground(-0.7, 0.7, z, z + 9);
+    }
+    for (let n = Math.ceil((this.travelled + floorNear) / CROSSING); n * CROSSING - this.travelled < 1300; n++) {
+      const z = n * CROSSING - this.travelled;
+      // The side street's own light spills into the junction.
+      g.globalAlpha = (1 - fogAt(z)) * 0.22;
+      g.fillStyle = rgba(c.floor);
+      if (z - CROSSING_HALF > floorNear) ground(-STREET - 60, STREET + 60, z - CROSSING_HALF, z + CROSSING_HALF);
+      g.fillStyle = 'rgb(222,230,236)';
+      for (const at of [z - CROSSING_HALF - 13, z + CROSSING_HALF + 4]) {
+        if (at < floorNear) continue;
+        g.globalAlpha = (1 - fogAt(at)) * 0.7;
+        for (let i = -11; i < 11; i++) ground(i * 6 + 1.2, i * 6 + 4.6, at, at + 9);
+      }
+    }
+    g.globalAlpha = 1;
     // Towers and bridges, farthest first.
-    const things: { z: number; tower?: Tower; bridge?: { z: number; y: number }; gate?: { z: number; colour: 1 | 2 | 3 }; mist?: boolean; craft?: Scene['craftList'][number] }[] = [];
+    const things: { z: number; tower?: Tower; bridge?: { z: number; y: number; face: boolean }; gate?: { z: number; colour: 1 | 2 | 3 }; mist?: boolean; craft?: Scene['craftList'][number] }[] = [];
     for (const tower of this.towers) {
       tower.z -= step;
       if (tower.z + tower.d < NEAR) {
@@ -606,11 +682,14 @@ export class Scene {
     for (const bridge of this.bridges) {
       bridge.z -= step;
       if (bridge.z < NEAR) {
-        bridge.z += 2100 + this.r() * 300;
+        // Between two side streets, never over one.
+        bridge.z = (Math.floor((this.travelled + 2100 + this.r() * 300) / CROSSING) + 0.5) * CROSSING - this.travelled;
         bridge.y = this.bridgeHeight();
+        bridge.face = this.r() < 0.45;
       }
       things.push({ z: bridge.z, bridge });
     }
+    const inStreet: Scene['craftList'] = [];
     for (const craft of this.craftList) {
       const slow = still ? 0.3 : 1;
       const was = craft.x;
@@ -619,16 +698,17 @@ export class Scene {
         const drift = still ? 0 : t;
         const n = craft.seed - 40;
         craft.z = 78 + n * 62 + Math.sin(drift * 0.21 + craft.seed) * 34 - beat * 10;
-        craft.x = (n - 1) * 40 + Math.sin(drift * 0.33 + craft.seed * 2) * 30;
+        craft.x = (n - 1) * 32 + Math.sin(drift * 0.33 + craft.seed * 2) * 22;
       } else if (craft.kind === 'cross') {
         // Crossing the street: it stays where it is in the city, and the camera comes to it.
         craft.z -= step;
         craft.x += craft.dir * craft.v * dt * slow;
         if (craft.z < 30 || Math.abs(craft.x) > 800) {
-          craft.z = 260 + this.r() * 760;
+          // It comes back along another side street. Those are the only gaps in the buildings.
+          craft.z = Math.ceil((this.travelled + 250 + this.r() * 700) / CROSSING) * CROSSING - this.travelled;
           craft.dir = this.r() < 0.5 ? -1 : 1;
           craft.x = -craft.dir * (380 + this.r() * 360);
-          craft.y = EYE - 10 + this.r() * 220;
+          craft.y = EYE + 6 + this.r() * 60;
         }
       } else if (craft.kind === 'passing') {
         // Came past from behind and is pulling away up the street, drifting back into lane.
@@ -639,24 +719,27 @@ export class Scene {
         }
       } else if (craft.kind === 'slow') {
         // Going the camera's way and slower, so it is caught, passed close by, and left behind.
-        craft.z -= clamp(this.speed - craft.v, 12, 170) * dt * slow;
+        craft.z -= (8 + craft.v * 0.15) * dt * slow;
         if (craft.z < 2) {
-          craft.z = 420 + this.r() * 700;
-          craft.x = (this.r() < 0.5 ? -1 : 1) * (24 + this.r() * 44);
-          craft.y = EYE - 24 + this.r() * 52;
+          craft.z = 240 + this.r() * 420;
+          craft.x = (this.r() < 0.5 ? -1 : 1) * (22 + this.r() * 34);
+          craft.y = EYE - 3 + this.r() * 40;
         }
       } else {
         // Oncoming, and closing fast.
         craft.z -= (this.speed + craft.v) * dt * slow;
         if (craft.z < 2) {
           craft.z = FAR * (0.45 + this.r() * 0.4);
-          craft.x = (this.r() - 0.5) * STREET * 1.5;
-          craft.y = EYE - 70 + this.r() * 240;
+          craft.x = (this.r() - 0.5) * 110;
+          craft.y = EYE - 3 + this.r() * 56;
         }
       }
       // It rolls into its turns.
       craft.lean += (clamp((craft.x - was) / Math.max(dt, 0.001) / 160, -0.35, 0.35) - craft.lean) * Math.min(1, dt * 4);
-      if (craft.z < FAR) things.push({ z: craft.z, craft });
+      if (craft.z >= FAR) continue;
+      // Out beyond the buildings it has to take its turn with them. In the street it does not.
+      if (craft.kind === 'cross' && Math.abs(craft.x) > STREET - 8) things.push({ z: craft.z, craft });
+      else inStreet.push(craft);
     }
     for (const gate of this.gates) {
       gate.z -= step;
@@ -678,6 +761,57 @@ export class Scene {
     const adverts = (this.adverts[look] ??= makeAdverts(rgba(look_.neonA), rgba(look_.neonB), rgba(look_.neonC), rgba(blend(look_.body, [0, 0, 0], 0.35))));
     // The first frame's clock can read a hair before zero, so the remainder is kept positive.
     const frameOf = (phase: number) => ((Math.floor((still ? 0 : t) * 2.5 + phase) % FRAMES) + FRAMES) % FRAMES;
+
+    // One of her screens, as a thing bolted to the city and not a picture stuck on it: the light
+    // it throws on what is around it, a casing with an edge that catches the light, the picture,
+    // lamps that are never quite steady, the band that crawls down a wall of panels as it
+    // refreshes, and the murk between it and the camera.
+    const bigScreen = (image: HTMLCanvasElement, x0: number, x1: number, top: number, bottom: number, z: number, phase: number) => {
+      const left = Math.min(x0, x1);
+      const width = Math.abs(x1 - x0);
+      const tall = bottom - top;
+      if (width < 3 || bottom < 0 || top > H || left > W || left + width < 0) return;
+      const fog = fogAt(z);
+      const rim = Math.max(1, (focal / z) * 2.2);
+      const now = still ? 0 : t;
+      if (width > 26) {
+        g.globalCompositeOperation = 'lighter';
+        const mx = left + width / 2;
+        const my = top + tall * 0.45;
+        const reach = Math.max(width, tall) * 0.9;
+        const halo = g.createRadialGradient(mx, my, Math.min(width, tall) * 0.3, mx, my, reach);
+        halo.addColorStop(0, rgba([56, 134, 255], 0.3 * (1 - fog)));
+        halo.addColorStop(1, rgba([56, 134, 255], 0));
+        g.fillStyle = halo;
+        g.fillRect(mx - reach, my - reach, reach * 2, reach * 2);
+        g.globalCompositeOperation = 'source-over';
+      }
+      g.fillStyle = rgba(blend([9, 11, 17], fogLit, fog * 0.9));
+      g.fillRect(left - rim, top - rim, width + rim * 2, tall + rim * 2.7);
+      g.fillStyle = rgba(blend([84, 96, 122], fogLit, fog * 0.9));
+      g.fillRect(left - rim, top - rim, width + rim * 2, Math.max(1, rim * 0.16));
+      g.fillRect(left - rim, top - rim, Math.max(1, rim * 0.16), tall + rim * 2.7);
+      g.drawImage(image, left, top, width, tall);
+      // Mostly steady. Now and then the whole wall dips for a frame or two.
+      const dip = chance(Math.floor(phase * 97), 3, Math.floor(now * 12)) < 0.02 ? 0.3 : 0.03 + 0.03 * Math.sin(now * 37 + phase * 9);
+      g.fillStyle = rgba([0, 0, 8], dip);
+      g.fillRect(left, top, width, tall);
+      g.globalCompositeOperation = 'lighter';
+      g.fillStyle = rgba([150, 205, 255], 0.08 * (1 - fog));
+      g.fillRect(left, top + (((now * 0.11 + phase) % 1) * 0.95) * tall, width, tall * 0.05);
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = rgba(fogLit, fog * 0.8);
+      g.fillRect(left, top, width, tall);
+      if (rim > 3.5) {
+        // The service lamps on its lower lip.
+        for (let i = 0; i < 3; i++) {
+          g.fillStyle = i === 0 ? 'rgb(255,70,70)' : 'rgb(110,255,170)';
+          g.fillRect(left + rim * (0.4 + i * 0.9), top + tall + rim * 0.9, rim * 0.36, rim * 0.36);
+        }
+        g.fillStyle = rgba([84, 96, 122], 0.8);
+        for (let i = 1; i < 6; i++) g.fillRect(left + (width * i) / 6 - 0.5, top + tall + rim * 0.2, 1, rim * 0.5);
+      }
+    };
 
     for (const thing of things) {
       if (thing.craft) {
@@ -743,6 +877,44 @@ export class Scene {
         // Railings: a line of light along the top edge.
         g.fillStyle = rgba(blend(c.side, fogLit, 0.9), 0.5 * (1 - fog));
         g.fillRect(left, top, right - left, Math.max(1, (focal / z) * 0.8));
+        if (thing.bridge.face && z > NEAR + 4) {
+          // A screen the width of the street stands on this one, in a frame, facing the traffic.
+          const wide = 124;
+          const foot = y + 24;
+          const l = px(-wide / 2, z);
+          const w = px(wide / 2, z) - l;
+          const t0 = py(foot + wide / 0.62, z);
+          const tall = py(foot, z) - t0;
+          const m = focal / z;
+          // The frame it stands in: three legs down to the deck, braced.
+          g.fillStyle = rgba(blend(c.body, fogLit, fog));
+          for (const at of [-0.4, 0, 0.4]) g.fillRect(l + w * (0.5 + at) - m * 2, t0 + tall, m * 4, m * 9);
+          if (m > 0.5) {
+            g.strokeStyle = rgba(blend(c.side, fogLit, fog));
+            g.lineWidth = Math.max(1, m * 0.7);
+            g.beginPath();
+            for (const [a, e] of [[0.1, 0.5], [0.5, 0.1], [0.5, 0.9], [0.9, 0.5]]) {
+              g.moveTo(l + w * a, t0 + tall + m * 0.5);
+              g.lineTo(l + w * e, t0 + tall + m * 9);
+            }
+            g.stroke();
+          }
+          if (t0 < H && w > 6) {
+            bigScreen(adverts.poster[faceFrame(still ? 0 : t, y % 4)], l, l + w, t0, t0 + tall, z, y % 4);
+            // And her light on the road under her.
+            if (z < 900) {
+              g.globalCompositeOperation = 'lighter';
+              g.fillStyle = rgba([56, 134, 255], 0.1 * (1 - fog));
+              g.beginPath();
+              g.moveTo(px(-KERB, z + 30), py(0, z + 30));
+              g.lineTo(px(KERB, z + 30), py(0, z + 30));
+              g.lineTo(px(KERB, Math.max(floorNear, z - 90)), py(0, Math.max(floorNear, z - 90)));
+              g.lineTo(px(-KERB, Math.max(floorNear, z - 90)), py(0, Math.max(floorNear, z - 90)));
+              g.fill();
+              g.globalCompositeOperation = 'source-over';
+            }
+          }
+        }
         g.globalCompositeOperation = 'lighter';
         // A string of lanterns under it.
         const dot = clamp((focal / z) * 2.6, 1, 8);
@@ -821,6 +993,182 @@ export class Scene {
             g.lineTo(px(sideX, z), py(low, z));
           }
           g.stroke();
+        }
+
+        // What makes a wall a building: ledges every few floors, service ducts, and shops at its foot.
+        if (z0 < 800) {
+          const clear = 1 - fog0;
+          g.strokeStyle = rgba(blend(c.side, fogLit, 0.95), 0.42 * clear);
+          g.lineWidth = clamp((focal / za) * 0.45, 0.6, 2.2);
+          g.beginPath();
+          for (let y = Math.ceil((low + 1) / 42) * 42; y < high - 4; y += 42) {
+            g.moveTo(xa, py(y, za));
+            g.lineTo(xb, py(y, zb));
+            if (facing) { g.moveTo(xa, py(y, za)); g.lineTo(px(outerX, za), py(y, za)); }
+          }
+          g.stroke();
+          g.fillStyle = rgba(blend(c.body, fogLit, fog0 * 0.9), 0.75);
+          for (let i = 0; i < 2; i++) {
+            const at = za + (zb - za) * (0.18 + chance(tower.seed, i, 41) * 0.6);
+            if (at + 3 > zb) continue;
+            g.beginPath();
+            g.moveTo(px(sideX, at), py(high * 0.94, at));
+            g.lineTo(px(sideX, at + 3), py(high * 0.94, at + 3));
+            g.lineTo(px(sideX, at + 3), py(low, at + 3));
+            g.lineTo(px(sideX, at), py(low, at));
+            g.fill();
+          }
+          if (low === 0 && z0 < 560) {
+            // Shop fronts along the pavement, each a different trade's light, under one line of awning.
+            g.globalCompositeOperation = 'lighter';
+            const first = Math.ceil((za + this.travelled) / 11) * 11 - this.travelled;
+            for (let at = first; at + 9 < zb; at += 11) {
+              const roll = chance(tower.seed, Math.round((at + this.travelled) / 11), 77);
+              if (roll < 0.2) continue;
+              g.fillStyle = rgba(roll > 0.82 ? c.cool : roll > 0.62 ? neon[1 + (Math.floor(roll * 100) % 3)] : c.window, (0.45 + roll * 0.45) * (1 - fogAt(at) * 0.9));
+              g.beginPath();
+              g.moveTo(px(sideX, at), py(6.2, at));
+              g.lineTo(px(sideX, at + 8.6), py(6.2, at + 8.6));
+              g.lineTo(px(sideX, at + 8.6), py(1, at + 8.6));
+              g.lineTo(px(sideX, at), py(1, at));
+              g.fill();
+            }
+            if (facing) {
+              const span = Math.abs(outerX - sideX);
+              for (let i = 0; i + 9 < span; i += 11) {
+                const roll = chance(tower.seed, i, 78);
+                if (roll < 0.2) continue;
+                g.fillStyle = rgba(roll > 0.8 ? c.cool : c.window, (0.45 + roll * 0.45) * (1 - fog0 * 0.9));
+                const a = px(sideX + tower.side * (i + 1), za);
+                const b = px(sideX + tower.side * (i + 9.6), za);
+                g.fillRect(Math.min(a, b), py(6.2, za), Math.abs(b - a), py(1, za) - py(6.2, za));
+              }
+            }
+            // A lightbox over some of them.
+            for (let at = first; at + 9 < zb; at += 11) {
+              const roll = chance(tower.seed, Math.round((at + this.travelled) / 11), 79);
+              if (roll > 0.45) continue;
+              g.fillStyle = rgba(neon[1 + (Math.floor(roll * 1000) % 3)], 0.7 * (1 - fogAt(at) * 0.9));
+              g.beginPath();
+              g.moveTo(px(sideX, at + 1.2), py(10.4, at + 1.2));
+              g.lineTo(px(sideX, at + 7.4), py(10.4, at + 7.4));
+              g.lineTo(px(sideX, at + 7.4), py(8.8, at + 7.4));
+              g.lineTo(px(sideX, at + 1.2), py(8.8, at + 1.2));
+              g.fill();
+            }
+            g.globalCompositeOperation = 'source-over';
+            // And one canopy over the pavement for the length of the building, seen from above.
+            const lip = sideX - tower.side * 3.4;
+            g.fillStyle = rgba(blend(blend(c.body, neon[1 + (tower.seed % 3)], 0.22), fogLit, fog0 * 0.85));
+            g.beginPath();
+            g.moveTo(xa, py(7.8, za));
+            g.lineTo(xb, py(7.8, zb));
+            g.lineTo(px(lip, zb), py(7, zb));
+            g.lineTo(px(lip, za), py(7, za));
+            g.fill();
+            g.globalCompositeOperation = 'lighter';
+            g.strokeStyle = rgba(neon[1 + (tower.seed % 3)], 0.75 * clear);
+            g.lineWidth = clamp((focal / za) * 0.4, 0.8, 2.6);
+            g.beginPath();
+            g.moveTo(px(lip, za), py(7, za));
+            g.lineTo(px(lip, zb), py(7, zb));
+            g.stroke();
+            g.globalCompositeOperation = 'source-over';
+          }
+        }
+
+        // Close to, a wall is floors: a line at each slab, the frames between the panes, and the
+        // rooms where someone is still up. Lines, not filled bands of glass: at this size, filling
+        // every floor of every near wall cost more than the rest of the street put together.
+        const close = clamp((310 - z0) / 70, 0, 1);
+        if (close > 0) {
+          const base = tower.z + tower.d * inset;
+          const reach = seeY(zb);
+          const from = Math.max(Math.ceil((low + (low === 0 ? 11 : 2)) / 5), Math.floor((EYE - reach) / 5));
+          const to = Math.min(Math.floor((high - 4) / 5), Math.ceil((EYE + reach) / 5));
+          // Nearer than this the wall is off the side of the screen.
+          const seen = Math.max(za, (Math.abs(sideX) * focal) / (W * 0.56));
+          const firstCol = Math.max(0, Math.ceil((seen - base) / 4.5));
+          const cols = Math.floor((zb - base) / 4.5);
+          if (seen < zb && to >= from) {
+            g.strokeStyle = rgba(blend(blend(c.side, c.cool, 0.3), fogLit, 0.5), 0.5 * close * (1 - fog0 * 0.6));
+            g.lineWidth = clamp((focal / seen) * 0.35, 0.6, 1.8);
+            g.beginPath();
+            for (let f = from; f <= to; f++) {
+              g.moveTo(px(sideX, seen), py(f * 5 + 4.4, seen));
+              g.lineTo(px(sideX, zb), py(f * 5 + 4.4, zb));
+            }
+            g.stroke();
+            g.strokeStyle = rgba(blend(c.body, fogLit, fog0 * 0.8), 0.85 * close);
+            g.lineWidth = clamp((focal / seen) * 0.3, 0.5, 1.6);
+            g.beginPath();
+            for (let k = firstCol; k <= cols; k++) {
+              const at = base + k * 4.5;
+              g.moveTo(px(sideX, at), py(to * 5 + 3.9, at));
+              g.lineTo(px(sideX, at), py(from * 5 + 1.2, at));
+            }
+            g.stroke();
+            g.globalCompositeOperation = 'lighter';
+            const warmPanes = new Path2D();
+            const coolPanes = new Path2D();
+            for (let f = from; f <= to; f++) {
+              // Whole floors are dark: offices, shut for the night.
+              if (chance(tower.seed, 331, f) < 0.3) continue;
+              for (let k = firstCol; k < cols; k++) {
+                const roll = chance(tower.seed + 3, k, f);
+                if (roll > 0.18) continue;
+                const a = base + k * 4.5 + 0.5;
+                const e = a + 3.5;
+                const y0 = f * 5 + 1.4;
+                // A blind half down in some of them.
+                const y1 = f * 5 + ((roll * 1000) % 1 < 0.3 ? 2.7 : 3.7);
+                const panes = roll < 0.05 ? coolPanes : warmPanes;
+                panes.moveTo(px(sideX, a), py(y1, a));
+                panes.lineTo(px(sideX, e), py(y1, e));
+                panes.lineTo(px(sideX, e), py(y0, e));
+                panes.lineTo(px(sideX, a), py(y0, a));
+                panes.closePath();
+              }
+            }
+            g.fillStyle = rgba(c.window, 0.62 * close * lightFade);
+            g.fill(warmPanes);
+            g.fillStyle = rgba(c.cool, 0.5 * close * lightFade);
+            g.fill(coolPanes);
+            g.globalCompositeOperation = 'source-over';
+          }
+          if (facing && za < 310) {
+            const left = Math.min(xa, px(outerX, za));
+            const width = Math.abs(px(outerX, za) - xa);
+            const per = (4.5 * focal) / za;
+            g.fillStyle = rgba(blend(blend(c.side, c.cool, 0.3), fogLit, 0.5), 0.5 * close * (1 - fog0 * 0.6));
+            for (let f = from; f <= to; f++) g.fillRect(left, py(f * 5 + 4.4, za), width, clamp((focal / za) * 0.35, 0.6, 1.8));
+            g.strokeStyle = rgba(blend(c.body, fogLit, fog0 * 0.8), 0.85 * close);
+            g.lineWidth = clamp((focal / za) * 0.3, 0.5, 1.6);
+            g.beginPath();
+            const across = Math.floor(Math.abs(outerX - sideX) / 4.5);
+            for (let k = 1; k < across; k++) {
+              const x = xa + tower.side * k * per;
+              if (x < -4 || x > W + 4) continue;
+              g.moveTo(x, py(to * 5 + 3.9, za));
+              g.lineTo(x, py(from * 5 + 1.2, za));
+            }
+            g.stroke();
+            g.globalCompositeOperation = 'lighter';
+            g.fillStyle = rgba(c.window, 0.6 * close * lightFade);
+            for (let f = from; f <= to; f++) {
+              if (chance(tower.seed, 337, f) < 0.3) continue;
+              const top = py(f * 5 + 3.7, za);
+              if (top > H || top < -20) continue;
+              for (let k = 0; k < across; k++) {
+                if (chance(tower.seed + 5, k, f) > 0.17) continue;
+                const x = xa + tower.side * (k + 0.12) * per;
+                const x2 = x + tower.side * per * 0.78;
+                if (Math.max(x, x2) < 0 || Math.min(x, x2) > W) continue;
+                g.fillRect(Math.min(x, x2), top, Math.abs(x2 - x), (2.3 * focal) / za);
+              }
+            }
+            g.globalCompositeOperation = 'source-over';
+          }
         }
 
         // Windows, as slits. Too far away and they are lost in the murk anyway.
@@ -922,7 +1270,8 @@ export class Scene {
           g.fill();
         } else if (fade > 0.08) {
           // The picture is laid along the wall in upright strips, each a little narrower than the last.
-          const image = advert.frames[frameOf(b.phase)];
+          // One board in four is her, cropped to the eyes.
+          const image = b.advert % 4 === 0 ? adverts.banner[faceFrame(still ? 0 : t, b.phase)] : advert.frames[frameOf(b.phase)];
           const strips = clamp(Math.ceil(Math.abs(x(zb) - x(za)) / 9), 4, 20);
           g.globalCompositeOperation = 'source-over';
           g.globalAlpha = Math.min(1, bright + 0.2);
@@ -967,6 +1316,27 @@ export class Scene {
         const advert = adverts.wide[tower.screen.advert % adverts.wide.length];
         const bright = (0.4 + energy * 0.6) * (1 - fog0 * 0.9) * glowHere;
         if (bright > 0.06) paste(advert.frames[frameOf(tower.screen.phase)], px(inner + tower.side * tower.w * 0.12, tower.z), px(inner + tower.side * tower.w * 0.88, tower.z), py(tower.screen.low + tower.screen.tall, tower.z), py(tower.screen.low, tower.z), bright);
+      }
+      if (tower.poster && tower.z > NEAR + 6) {
+        const bright = (0.6 + energy * 0.4) * (1 - fog0 * 0.86) * glowHere;
+        const wide = tower.poster.wide;
+        const mid = inner + tower.side * tower.poster.at;
+        if (tower.rank === 0 && tower.z < 700) {
+          // Her light on the wet square in front of her.
+          g.fillStyle = rgba([56, 134, 255], 0.16 * (1 - fog0));
+          g.beginPath();
+          g.moveTo(px(mid - wide / 2, tower.z), py(0, tower.z));
+          g.lineTo(px(mid + wide / 2, tower.z), py(0, tower.z));
+          g.lineTo(px(mid + wide * 0.7, Math.max(NEAR, tower.z - 70)), py(0, Math.max(NEAR, tower.z - 70)));
+          g.lineTo(px(mid - wide * 0.7, Math.max(NEAR, tower.z - 70)), py(0, Math.max(NEAR, tower.z - 70)));
+          g.fill();
+        }
+        // See portrait.ts for when she glances, blinks, and when the picture tears.
+        if (bright > 0.06) {
+          g.globalCompositeOperation = 'source-over';
+          bigScreen(adverts.poster[faceFrame(still ? 0 : t, tower.poster.phase)], px(mid - wide / 2, tower.z), px(mid + wide / 2, tower.z), py(tower.poster.low + tower.poster.tall, tower.z), py(tower.poster.low, tower.z), tower.z, tower.poster.phase);
+          g.globalCompositeOperation = 'lighter';
+        }
       }
       for (const blade of tower.blades) {
         const z = tower.z + tower.d * blade.at;
@@ -1051,6 +1421,80 @@ export class Scene {
       }
       g.globalCompositeOperation = 'source-over';
     }
+
+    // Down on the pavement: lamp posts, people, stalls. Nothing there is ever behind a tower, so it
+    // is drawn after them, farthest first.
+    const pen: Pen = { g, px, py, focal, t: still ? 0 : t, fog: fogAt, body: c.body, haze: fogLit, warm: c.window, cool: c.cool, neon: [c.neonA, c.neonB, c.neonC] };
+    const life: { z: number; draw: () => void }[] = [];
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = 1;
+    for (const craft of inStreet) {
+      life.push({ z: craft.z, draw: () => {
+        this.craft(g, craft, still ? 0 : Math.sin(t * 0.9 + craft.seed) * 1.4, focal, (X, Y, Z) => [px(X, Z), py(Y, Z)], fogAt(craft.z), sound, t, beat);
+        g.globalCompositeOperation = 'source-over';
+        g.globalAlpha = 1;
+      } });
+    }
+    // Half the stalls are carts pulled up at the kerb. The rest stand against the buildings.
+    const stallX = (s: Stall) => s.side * (s.seed % 2 ? STREET - 7 : KERB - 6);
+    // Ground cars, parked at the kerb. Not opposite a side street, where people cross, and not
+    // where a cart has taken the space.
+    for (let n = Math.ceil((this.travelled + floorNear) / 13); n * 13 - this.travelled < 340; n++) {
+      if (Math.abs(n * 13 - Math.round((n * 13) / CROSSING) * CROSSING) < 42) continue;
+      const z = n * 13 - this.travelled;
+      for (const side of [-1, 1] as const) {
+        if (chance(n, side + 2, 31) > 0.3) continue;
+        if (this.stalls.some((s) => s.side === side && s.seed % 2 === 0 && Math.abs(s.z - z) < 11)) continue;
+        life.push({ z, draw: () => parked(pen, side * (KERB - 2.4), z, n * 7 + side + 1) });
+      }
+    }
+    // Steam off gratings in the road.
+    for (let n = Math.ceil((this.travelled + floorNear) / 37); n * 37 - this.travelled < 420; n++) {
+      if (chance(n, 5, 53) > 0.55) continue;
+      const z = n * 37 - this.travelled;
+      life.push({ z: z + 0.5, draw: () => vent(pen, chance(n, 7, 59) * 96 - 48, z, n) });
+    }
+    for (let k = 0; k < 7; k++) {
+      const z = (k + 1) * 58 - (this.travelled % 58);
+      if (z < floorNear) continue;
+      for (const side of [-1, 1] as const) life.push({ z, draw: () => lamp(pen, side, KERB, z) });
+    }
+    for (const who of this.people) {
+      who.z -= step - (still ? 0 : who.pace * dt);
+      if (who.z < floorNear - 3) who.z += 440 + this.r() * 40;
+      else if (who.z > 540) who.z -= 480;
+      if (who.z > floorNear && who.z < 330) life.push({ z: who.z, draw: () => person(pen, who) });
+    }
+    // And people crossing the road at each crossing, in both directions, in the camera's path.
+    for (let n = Math.ceil((this.travelled + floorNear) / CROSSING); n * CROSSING - this.travelled < 420; n++) {
+      for (let i = 0; i < 12; i++) {
+        const z = n * CROSSING - this.travelled + (i % 2 ? CROSSING_HALF + 6 + (i % 5) : -CROSSING_HALF - 11 + (i % 5));
+        if (z < floorNear) continue;
+        const pace = (i % 3 === 0 ? -1 : 1) * (1 + chance(n, i, 3) * 0.7);
+        const x = ((((chance(n, i, 9) * 150 + (still ? 0 : t) * pace) % 150) + 150) % 150) - 75;
+        const walker: Person = { x, z, pace, seed: n * 13 + i * 7, umbrella: (chance(n, i, 5) < 0.8 ? 1 + ((n + i) % 3) : 0) as 0 | 1 | 2 | 3 };
+        life.push({ z, draw: () => person(pen, walker) });
+      }
+    }
+    for (const s of this.stalls) {
+      s.z -= step;
+      if (s.z < floorNear - 5) {
+        s.z += 640 + this.r() * 80;
+        s.seed = Math.floor(this.r() * 1000);
+        s.colour = (1 + Math.floor(this.r() * 3)) as 1 | 2 | 3;
+      }
+      if (s.z > floorNear && s.z < 520) {
+        const x = stallX(s);
+        life.push({ z: s.z, draw: () => stall(pen, s, x, adverts.tall[s.seed % adverts.tall.length]?.frames[0]) });
+        // Whoever is waiting for their order.
+        for (let i = 0, n = 1 + (s.seed % 3); i < n; i++) {
+          const waiting: Person = { x: x + (i - 0.8) * 1.5 + (s.seed % 5) * 0.1, z: s.z - 1.3 - (i % 2) * 0.7, pace: 0, seed: s.seed + i * 11, umbrella: ((s.seed + i) % 4) as 0 | 1 | 2 | 3, waiting: true };
+          if (waiting.z > floorNear && waiting.z < 330) life.push({ z: waiting.z, draw: () => person(pen, waiting) });
+        }
+      }
+    }
+    life.sort((a, b) => b.z - a.z);
+    for (const item of life) item.draw();
 
     g.globalCompositeOperation = 'lighter';
 

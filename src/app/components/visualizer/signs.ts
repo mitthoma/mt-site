@@ -6,6 +6,8 @@
 // real person in any picture. Each advert has four frames, so signs blink,
 // scroll and move the way a street of them does.
 
+import { POSTER, portrait } from './portrait';
+
 export const FRAMES = 4;
 export const TALL = { w: 84, h: 208 };
 export const WIDE = { w: 224, h: 112 };
@@ -18,6 +20,10 @@ export interface Advert {
 export interface Adverts {
   tall: Advert[];
   wide: Advert[];
+  /** The face on the largest screens (see portrait.ts). Index it with `faceFrame`. */
+  poster: HTMLCanvasElement[];
+  /** The same face cropped to her eyes, for the long boards on the walls. */
+  banner: HTMLCanvasElement[];
 }
 
 type Ink = { a: string; b: string; c: string; white: string; panel: string };
@@ -284,5 +290,35 @@ function render(list: { draw: Draw; colour: 1 | 2 | 3 }[], size: { w: number; h:
 /** Draws every advert in the three colours given. About sixty small pictures, made once per look. */
 export function makeAdverts(a: string, b: string, c: string, panel: string): Adverts {
   const ink: Ink = { a, b, c, white: 'rgb(255,250,240)', panel };
-  return { tall: render(TALL_DRAW, TALL, ink), wide: render(WIDE_DRAW, WIDE, ink) };
+  // Along the bottom of her screens: a name in the street's alphabet, and a rule.
+  const caption = (g: CanvasRenderingContext2D, w: number, h: number) => {
+    const fade = g.createLinearGradient(0, h - 96, 0, h);
+    fade.addColorStop(0, 'rgba(2,3,12,0)');
+    fade.addColorStop(0.5, 'rgba(2,3,12,0.9)');
+    g.fillStyle = fade;
+    g.fillRect(0, h - 96, w, 96);
+    glow(g, b, 9);
+    for (let i = 0; i < 5; i++) mark(g, 26 + i * 36, h - 48, 23, 500 + i);
+    g.fillRect(222, h - 30, 172, 3);
+    for (let i = 0; i < 9; i++) mark(g, 224 + i * 13, h - 47, 8, 700 + i);
+    g.shadowBlur = 0;
+    g.fillStyle = a;
+    g.beginPath();
+    g.arc(w - 26, 26, 5, 0, Math.PI * 2);
+    g.fill();
+  };
+  const poster = ([0, 1, 2, 3] as const).map((frame) => portrait(ink, frame, caption));
+  const banner = poster.map((whole) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = WIDE.w;
+    canvas.height = WIDE.h;
+    const g = canvas.getContext('2d') as CanvasRenderingContext2D;
+    const tall = (POSTER.w * WIDE.h) / WIDE.w;
+    g.drawImage(whole, 0, 300 - tall * 0.46, POSTER.w, tall, 0, 0, WIDE.w, WIDE.h);
+    g.strokeStyle = 'rgb(56,134,255)';
+    g.lineWidth = 3;
+    g.strokeRect(1.5, 1.5, WIDE.w - 3, WIDE.h - 3);
+    return canvas;
+  });
+  return { tall: render(TALL_DRAW, TALL, ink), wide: render(WIDE_DRAW, WIDE, ink), poster, banner };
 }
