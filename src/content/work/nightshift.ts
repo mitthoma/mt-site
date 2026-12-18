@@ -12,7 +12,7 @@ export const nightshift: Project = {
   accent: '#ffd166',
   repo: 'https://github.com/mitthoma/nightshift',
   live: null,
-  updated: '2026-12-13',
+  updated: '2026-12-17',
   why: [
     'Coding agents are good enough now that the question has moved. It is no longer whether one can write the function. It is what a codebase looks like after a month of them, and whether the setup that runs them is safe to leave alone.',
     'Most answers to that are opinions. This is an attempt to get numbers. Each run takes one issue that I wrote and labeled, hands it to an agent with a spending cap and a short list of allowed commands, and lets it do exactly one thing with the result: open a pull request.',
@@ -26,12 +26,12 @@ export const nightshift: Project = {
     'A separate job, the only one that can write, opens a pull request. It cannot merge. I merge it, fix it or close it, and the scoreboard records which.',
   ],
   figures: [
-    { value: '7', label: 'runs', note: 'All on pq-tracker. Five started by hand, two by the schedule. Too few to mean much.' },
-    { value: '5 of 6', label: 'merged as-is', note: 'Of the runs that opened a pull request. The sixth was merged after I fixed it.' },
+    { value: '8', label: 'runs', note: 'All on pq-tracker. Five started by hand, three by the schedule. Too few to mean much.' },
+    { value: '6 of 7', label: 'merged as-is', note: 'Of the runs that opened a pull request. The seventh was merged after I fixed it.' },
     { value: '1', label: 'stopped without a change', note: 'The issue contradicted itself. The agent said so and changed nothing, for $0.34.' },
-    { value: '$0.38', label: 'average cost per run', note: '$2.69 across the seven, by the agent tool\'s own estimate.' },
+    { value: '$0.43', label: 'per merged change', note: '$2.99 across all eight, divided by the seven that landed. The run that opened nothing is charged to the ones that did.' },
   ],
-  figuresFrom: 'From the public scoreboard on December 13, 2026. The current one is in the README.',
+  figuresFrom: 'From the public scoreboard on December 17, 2026. The current one is in the README.',
   lessons: [
     {
       happened:
@@ -56,6 +56,7 @@ export const nightshift: Project = {
     { date: '2026-12-05', title: 'First run: one issue, one pull request, $0.38', href: 'https://github.com/mitthoma/pq-tracker/pull/5' },
     { date: '2026-12-05', title: 'Commit identity fixed after agent commits were credited to a stranger', href: 'https://github.com/mitthoma/nightshift/pull/3' },
     { date: '2026-12-06', title: 'First run started by the schedule instead of by hand', href: 'https://github.com/mitthoma/pq-tracker/pull/21' },
+    { date: '2026-12-17', title: 'The scoreboard says what a merged change costs', href: 'https://github.com/mitthoma/nightshift/pull/8' },
   ],
   next: 'A first month of ledger numbers, published with the rejections included.',
   run: {
