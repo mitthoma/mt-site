@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
-import GlitchyVisualizer from './GlitchyVisualizer';
+import dynamic from 'next/dynamic';
+import { listenTo } from './visualizer/audio';
+
+// The scene is only fetched the first time someone opens it.
+const Visualizer = dynamic(() => import('./visualizer/Visualizer'), { ssr: false });
 import { AnimatedBorderButton } from './AnimatedBorder';
 
 interface Track {
@@ -157,31 +161,42 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
               </button>
             </div>
 
-            {/* Open Visualizer Button */}
-            {/* <button
-              onClick={() => setIsVisualizerOpen(true)}
+            {/* Opens the full-screen visualizer, which draws from whatever is playing. */}
+            <button
+              type="button"
+              onClick={() => {
+                // Starting to listen has to happen inside the click itself, or some browsers refuse it.
+                if (audioRef.current) listenTo(audioRef.current);
+                setIsVisualizerOpen(true);
+              }}
+              className="visualizer-open"
               style={{
                 width: '100%',
-                padding: '0.75rem',
-                background: 'rgba(255, 255, 255, 0.1)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '0.7rem 0.75rem',
+                background: 'transparent',
                 border: '1px solid #ffffff',
                 borderRadius: 0,
                 color: '#ffffff',
-                fontSize: '0.9rem',
-                fontWeight: '600',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                letterSpacing: '0.14em',
+                textTransform: 'uppercase',
                 cursor: 'pointer',
                 marginBottom: '1rem',
-                transition: 'all 0.3s ease',
+                transition: 'background-color 0.2s ease, color 0.2s ease',
               }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
-              }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = '#ffffff'; e.currentTarget.style.color = '#000000'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#ffffff'; }}
             >
-              🎨 Open Visualizer
-            </button> */}
+              <span>Open visualizer</span>
+              {/* Five bars, the same idea as the scene it opens. */}
+              <svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true" fill="currentColor">
+                <rect x="0" y="8" width="2.5" height="6" /><rect x="4.9" y="3" width="2.5" height="11" /><rect x="9.8" y="0" width="2.5" height="14" /><rect x="14.6" y="5" width="2.5" height="9" /><rect x="19.5" y="9" width="2.5" height="5" />
+              </svg>
+            </button>
 
             {/* Current Track Info */}
             <div style={{
@@ -343,11 +358,27 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
       </div>
 
       {/* Visualizer */}
-      <GlitchyVisualizer
+      {isVisualizerOpen && <Visualizer
         isOpen={isVisualizerOpen}
         onClose={() => setIsVisualizerOpen(false)}
+        audioRef={audioRef}
         isPlaying={isPlaying}
-      />
+        title={currentTrack.title}
+        artist={currentTrack.artist}
+        trackNumber={currentTrackIndex + 1}
+        trackCount={playlist.length}
+        currentTime={currentTime}
+        duration={duration}
+        onPlayPause={handlePlayPause}
+        onNext={nextTrack}
+        onPrevious={previousTrack}
+        onSeek={(seconds) => {
+          if (audioRef.current) {
+            audioRef.current.currentTime = seconds;
+            setCurrentTime(seconds);
+          }
+        }}
+      />}
     </>
   );
 }
