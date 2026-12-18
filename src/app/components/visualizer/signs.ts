@@ -6,7 +6,7 @@
 // real person in any picture. Each advert has four frames, so signs blink,
 // scroll and move the way a street of them does.
 
-import { AWAY, EYES, POSTER, faceReady, loadFace, portrait, projection, type FaceFrame } from './portrait';
+import { SHOTS, faceReady, loadFace, plate, type State } from './portrait';
 
 export const FRAMES = 4;
 export const TALL = { w: 84, h: 208 };
@@ -20,18 +20,14 @@ export interface Advert {
 export interface Adverts {
   tall: Advert[];
   wide: Advert[];
+  /** Her eyes, for the long boards on the walls (see portrait.ts). Lit and empty until she has loaded. */
+  banner: (state: State) => HTMLCanvasElement;
   /**
-   * Her (see portrait.ts). Each of these is drawn the first time it is asked
-   * for and kept: all of them at once would stall the first frame.
-   *   face    a frame of her on a screen
-   *   ghost   the same frame as light standing in the air
-   *   banner  a frame cropped to her eyes, for the long boards on the walls
-   * Until her pictures have arrived, `face` and `banner` give the empty
-   * screen and `ghost` gives nothing.
+   * What lies over every one of her screens whatever it is showing: the grid
+   * of its lamps, the joins between its panels, one panel that is failing,
+   * and the line of writing along the bottom. Clear everywhere else.
    */
-  face: (frame: FaceFrame) => HTMLCanvasElement;
-  ghost: (frame: FaceFrame) => HTMLCanvasElement;
-  banner: (frame: FaceFrame) => HTMLCanvasElement;
+  glass: HTMLCanvasElement;
 }
 
 type Ink = { a: string; b: string; c: string; white: string; panel: string };
@@ -298,50 +294,65 @@ function render(list: { draw: Draw; colour: 1 | 2 | 3 }[], size: { w: number; h:
 /** Draws every advert in the three colours given. About sixty small pictures, made once per look. */
 export function makeAdverts(a: string, b: string, c: string, panel: string): Adverts {
   const ink: Ink = { a, b, c, white: 'rgb(255,250,240)', panel };
-  // Along the bottom of her screens: a name in the street's alphabet, and a rule.
-  const caption = (g: CanvasRenderingContext2D, w: number, h: number) => {
-    const fade = g.createLinearGradient(0, h - 96, 0, h);
+  loadFace();
+  // The boards along the walls: her eyes, with the picture's own lines over them.
+  const boards = new Map<State, HTMLCanvasElement>();
+  let boardsAreHer = false;
+  const banner = (state: State) => {
+    const source = plate(state);
+    let canvas = boards.get(state);
+    // Made again once she has loaded: before that there was only the backdrop to crop.
+    if (!canvas || (!boardsAreHer && faceReady())) {
+      if (faceReady() && !boardsAreHer) { boards.clear(); boardsAreHer = true; }
+      canvas = document.createElement('canvas');
+      canvas.width = WIDE.w;
+      canvas.height = WIDE.h;
+      const g = canvas.getContext('2d') as CanvasRenderingContext2D;
+      const shot = SHOTS.eyes;
+      const tall = (shot.w * WIDE.h) / WIDE.w;
+      g.drawImage(source, shot.x - shot.w / 2, shot.y - tall / 2, shot.w, tall, 0, 0, WIDE.w, WIDE.h);
+      g.fillStyle = 'rgba(0,0,8,0.2)';
+      for (let y = 0; y < WIDE.h; y += 3) g.fillRect(0, y, WIDE.w, 1);
+      g.strokeStyle = 'rgb(56,134,255)';
+      g.lineWidth = 3;
+      g.strokeRect(1.5, 1.5, WIDE.w - 3, WIDE.h - 3);
+      boards.set(state, canvas);
+    }
+    return canvas;
+  };
+  // What lies over her screens.
+  const glass = document.createElement('canvas');
+  glass.width = 420;
+  glass.height = 678;
+  {
+    const g = glass.getContext('2d') as CanvasRenderingContext2D;
+    const w = glass.width;
+    const h = glass.height;
+    g.fillStyle = 'rgba(0,0,8,0.2)';
+    for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
+    g.fillStyle = 'rgba(0,0,8,0.1)';
+    for (let x = 0; x < w; x += 3) g.fillRect(x, 0, 1, h);
+    g.fillStyle = 'rgba(0,0,0,0.4)';
+    for (let x = 140; x < w; x += 140) g.fillRect(x, 0, 1, h);
+    for (let y = 113; y < h; y += 113) g.fillRect(0, y, w, 1);
+    // One panel is on its way out.
+    g.fillStyle = 'rgba(0,4,30,0.3)';
+    g.fillRect(280, 452, 140, 113);
+    // Along the bottom: a name in the street's alphabet, a rule, and a lamp that says it is live.
+    const fade = g.createLinearGradient(0, h - 74, 0, h);
     fade.addColorStop(0, 'rgba(2,3,12,0)');
-    fade.addColorStop(0.5, 'rgba(2,3,12,0.9)');
+    fade.addColorStop(0.45, 'rgba(2,3,12,0.92)');
     g.fillStyle = fade;
-    g.fillRect(0, h - 96, w, 96);
+    g.fillRect(0, h - 74, w, 74);
     glow(g, b, 9);
-    for (let i = 0; i < 5; i++) mark(g, 26 + i * 36, h - 48, 23, 500 + i);
-    g.fillRect(222, h - 30, 172, 3);
-    for (let i = 0; i < 9; i++) mark(g, 224 + i * 13, h - 47, 8, 700 + i);
+    for (let i = 0; i < 5; i++) mark(g, 22 + i * 33, h - 38, 21, 500 + i);
+    g.fillRect(212, h - 22, 184, 3);
+    for (let i = 0; i < 9; i++) mark(g, 214 + i * 13, h - 38, 8, 700 + i);
     g.shadowBlur = 0;
     g.fillStyle = a;
     g.beginPath();
-    g.arc(w - 26, 26, 5, 0, Math.PI * 2);
+    g.arc(w - 22, 22, 5, 0, Math.PI * 2);
     g.fill();
-  };
-  const keep = <K, V>(make: (key: K) => V) => {
-    const made = new Map<K, V>();
-    return (key: K): V => {
-      let value = made.get(key);
-      if (value === undefined) made.set(key, (value = make(key)));
-      return value;
-    };
-  };
-  loadFace();
-  const made = { face: keep((frame: FaceFrame) => portrait(ink, frame, caption)), ghost: keep((frame: FaceFrame) => projection(ink, frame)) };
-  const face = (frame: FaceFrame) => made.face(faceReady() ? frame : AWAY);
-  const nothing = document.createElement('canvas');
-  nothing.width = nothing.height = 2;
-  const ghost = (frame: FaceFrame) => (faceReady() ? made.ghost(frame) : nothing);
-  const crop = keep((frame: FaceFrame) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = WIDE.w;
-    canvas.height = WIDE.h;
-    const g = canvas.getContext('2d') as CanvasRenderingContext2D;
-    const wide = POSTER.w * 0.82;
-    const tall = (wide * WIDE.h) / WIDE.w;
-    g.drawImage(made.face(frame), EYES.x - wide / 2, EYES.y - tall * 0.42, wide, tall, 0, 0, WIDE.w, WIDE.h);
-    g.strokeStyle = 'rgb(56,134,255)';
-    g.lineWidth = 3;
-    g.strokeRect(1.5, 1.5, WIDE.w - 3, WIDE.h - 3);
-    return canvas;
-  });
-  const banner = (frame: FaceFrame) => crop(faceReady() ? frame : AWAY);
-  return { tall: render(TALL_DRAW, TALL, ink), wide: render(WIDE_DRAW, WIDE, ink), face, ghost, banner };
+  }
+  return { tall: render(TALL_DRAW, TALL, ink), wide: render(WIDE_DRAW, WIDE, ink), banner, glass };
 }

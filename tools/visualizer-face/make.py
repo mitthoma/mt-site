@@ -1,5 +1,6 @@
-# Makes the five pictures of the woman on the visualizer's big screens
-# (public/visualizer/her-*.webp) from one portrait the owner supplied, which
+# Makes the picture of the woman on the visualizer's big screens, and the sheet
+# of her eyes' other states (public/visualizer/her.webp and her-eyes.webp),
+# from one portrait the owner supplied, which
 # came out of an image generator and is nobody's likeness.
 #
 # Run by hand. The site never runs this; it only loads what this writes.
@@ -8,7 +9,7 @@
 #   put the portrait here as src.jpg (832 x 1248), then:
 #   python3 -c "from rembg import remove, new_session; from PIL import Image; remove(Image.open('src.jpg'), session=new_session('isnet-general-use'), only_mask=True).save('matte.png')"
 #   mkdir -p out && python3 make.py --all
-#   cp out/her-*.webp ../../public/visualizer/
+#   cp out/her.webp out/her-eyes.webp ../../public/visualizer/
 #
 # The portrait itself is not in the repository: only the head and shoulders
 # of it are used, and those are the files this writes. Every position below
@@ -16,9 +17,12 @@
 # picture. A different portrait needs them placed again.
 #
 # What it does: cuts her out of the room she was in, rounds off the top of
-# her head where the picture stops, turns her hair blue, lights her cold from
-# one side and pink from the other, and adds ink, metal and light. It makes
-# her other states too: eyes shut, a wink, a glance to either side.
+# her head where the picture stops, recuts her hair (a fringe hacked short
+# above the brows, two knots on top, both built from her own hair), turns it
+# blue running to pink at the ends, lights her cold from one side and pink
+# from the other, and adds ink, metal and light. It makes her eyes' other
+# states too: shut, and looking either way. The numbers it prints at the end
+# (where the eye boxes are) are the ones in portrait.ts.
 import cv2, numpy as np, sys
 PAD = 100
 src = cv2.imread('src.jpg'); matte = cv2.imread('matte.png', 0)
@@ -104,6 +108,86 @@ def glance(img, dx):
         out = (moved * m + out * (1 - m)).astype(np.uint8)
     return out
 
+# ---- her hair, recut. Done on the photograph, in its own black, so that the colouring
+# further down treats the new hair exactly as it treats the old.
+EYE_MID = np.array([391.0, 236.5])
+def head(u, v):     # a point on her face: u along the line of the eyes, v down from it
+    return EYE_MID + AXIS * u + DOWN * v
+
+def hair_swatch(img, w, h):
+    """A sheet of her hair w x h, strands running down it, made from the long side where it hangs clear."""
+    x0, y0 = 226, PAD + 286
+    strip = img[y0:y0 + h, x0:x0 + 70]
+    tiles = []
+    while sum(t.shape[1] for t in tiles) < w + 70:
+        tiles.append(strip if len(tiles) % 2 == 0 else strip[:, ::-1])
+    sheet = np.hstack(tiles).astype(np.float32)
+    # Hide the joins between the tiles.
+    for k in range(1, len(tiles)):
+        x = k * 70
+        sheet[:, x - 5:x + 5] = cv2.GaussianBlur(sheet[:, x - 9:x + 9], (9, 1), 0)[:, 4:14]
+    return np.clip(sheet[:, :w], 0, 255).astype(np.uint8)
+
+def recut(img, a):
+    out = img.astype(np.float32)
+    h, w = img.shape[:2]
+    rng = np.random.default_rng(5)
+    # -- A fringe: cut straight across above the brows, then hacked into.
+    U0, U1, V0, V1 = -116, 108, -176, -40
+    sheet = hair_swatch(img, U1 - U0, V1 - V0).astype(np.float32)
+    # Strand by strand it is lighter and darker, and it shines in a band where it turns over the brow.
+    streak = cv2.GaussianBlur(rng.normal(0, 1, (1, sheet.shape[1])).astype(np.float32), (0, 0), 1.1)
+    sheet *= (1 + np.clip(streak, -1.2, 1.6) * 0.55)[..., None]
+    rows = np.arange(sheet.shape[0], dtype=np.float32)[:, None, None]
+    sheet += np.exp(-((rows - sheet.shape[0] * 0.56) / (sheet.shape[0] * 0.13)) ** 2) * (26 + streak[..., None] * 16)
+    sheet = np.clip(sheet, 0, 255).astype(np.uint8)
+    mask = np.zeros(sheet.shape[:2], np.float32)
+    x = 0
+    edge = []
+    while x < sheet.shape[1]:
+        wide = int(rng.integers(7, 19)); drop = float(rng.uniform(-9, 0)) - (5 if rng.random() < 0.18 else 0)
+        edge.append((x, wide, drop)); x += wide
+    for x, wide, drop in edge:
+        bottom = sheet.shape[0] - 7 + int(drop)
+        cv2.fillPoly(mask, [np.array([[x, 0], [x + wide, 0], [x + wide, bottom - 2], [x + wide // 2, bottom + 3], [x, bottom - 1]], np.int32)], 1.0, lineType=cv2.LINE_AA)
+    mask[:40] *= np.linspace(0, 1, 40)[:, None] ** 0.7               # it grows out of the hair above it
+    side = np.clip(np.minimum(np.arange(sheet.shape[1]), sheet.shape[1] - 1 - np.arange(sheet.shape[1])) / 14, 0, 1)
+    mask *= side[None, :]
+    # The sheet lies in the head's own directions, so it tilts with her.
+    src_pts = np.float32([[0, 0], [sheet.shape[1], 0], [0, sheet.shape[0]]])
+    dst_pts = np.float32([P(*head(U0, V0)), P(*head(U1, V0)), P(*head(U0, V1))])
+    M = cv2.getAffineTransform(src_pts, dst_pts)
+    placed = cv2.warpAffine(sheet, M, (w, h), flags=cv2.INTER_CUBIC).astype(np.float32)
+    m = cv2.GaussianBlur(cv2.warpAffine(mask, M, (w, h), flags=cv2.INTER_LINEAR), (0, 0), 0.7)[..., None]
+    # Its shadow on her forehead, a little below it.
+    shade = cv2.GaussianBlur(cv2.warpAffine(mask, cv2.getAffineTransform(src_pts, dst_pts + np.float32(DOWN * 7)), (w, h)), (0, 0), 3.5)[..., None]
+    out *= 1 - shade * 0.42 * (1 - m)
+    out = out * (1 - m) + placed * m
+    grown = a.copy()
+    # -- Two knots high on her head, wound out of the same hair.
+    for (cx_, cy_, r, turn) in ((262, -34, 40, 1), (448, -44, 38, -1)):
+        c = np.array(P(cx_, cy_))
+        size = r * 2 + 8
+        sw = hair_swatch(img, size, size).astype(np.float32)
+        yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+        dx, dy = xx - size / 2, yy - size / 2
+        rad = np.sqrt(dx * dx + dy * dy); ang = np.arctan2(dy, dx)
+        # Wind it: read the sheet round and round, so the strands run in coils.
+        coil = cv2.remap(sw, ((ang * turn + rad * 0.09) % (2 * np.pi) / (2 * np.pi) * (size - 1)).astype(np.float32), np.clip(rad * 1.7, 0, size - 1).astype(np.float32), cv2.INTER_LINEAR)
+        ball = np.clip(1 - (rad / r) ** 2, 0, 1) ** 0.5                 # round: bright where it faces you
+        coil = coil * (0.55 + 0.7 * ball[..., None]) + 46 * np.clip(1 - np.hypot(dx + r * 0.3, dy + r * 0.35) / (r * 0.7), 0, 1)[..., None]
+        seams = cv2.GaussianBlur((np.sin(rad * 0.5 - ang * turn * 2 + np.sin(ang * 3) * 0.6) > 0.8).astype(np.float32), (0, 0), 1.2)[..., None]
+        coil *= 1 - seams * 0.34
+        # Not a ball: a little flat, and its outline is hair, so it is not smooth.
+        lump = r * (0.93 + 0.05 * np.sin(ang * 5 + cx_) + 0.03 * np.sin(ang * 11))
+        km = cv2.GaussianBlur((np.hypot(dx, dy * 1.12) < lump).astype(np.float32), (0, 0), 1.3)
+        x0, y0 = int(c[0] - size / 2), int(c[1] - size / 2)
+        ys_, xs_ = slice(max(0, y0), y0 + size), slice(x0, x0 + size)
+        cut = slice(max(0, -y0), size)
+        out[ys_, xs_] = out[ys_, xs_] * (1 - km[cut, :, None]) + coil[cut] * km[cut, :, None]
+        grown[ys_, xs_] = np.maximum(grown[ys_, xs_], km[cut])
+    return np.clip(out, 0, 255).astype(np.uint8), grown
+
 # ---- everything that makes her belong in the street
 def glow_layer(shape, draw, colour, blur, strength=1.0, core=True):
     layer = np.zeros(shape[:2], np.uint8); draw(layer)
@@ -122,14 +206,15 @@ def style(img, a, closed=''):
     lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)
     red = cv2.GaussianBlur(np.clip((lab[..., 1] - 128 - 3.5) / 6, 0, 1), (0, 0), 1.2)
     keep = np.zeros(f.shape[:2], np.float32)
-    for poly in ([(292,246),(300,226),(330,218),(358,224),(368,250),(366,268),(340,280),(306,278),(294,264)],
-                 [(398,206),(402,184),(440,166),(472,162),(480,178),(478,206),(466,226),(430,238),(410,236)],
+    for poly in ([(292,246),(300,230),(330,223),(358,228),(368,250),(366,268),(340,280),(306,278),(294,264)],
+                 [(398,206),(403,190),(440,172),(472,167),(480,180),(478,206),(466,226),(430,238),(410,236)],
                  [(378,318),(392,300),(420,298),(442,308),(444,326),(424,338),(392,340)],
                  LIPS):
         keep = np.maximum(keep, poly_mask(f.shape, poly, 2.5))
     jacket = cv2.GaussianBlur(((xs < 262) & (ys > PAD + 520)).astype(np.float32), (0, 0), 3)
     hair = np.clip((104 - V) / 46, 0, 1) * (1 - red) * a * (1 - keep) * (1 - jacket)
     hair[:PAD + 4] = a[:PAD + 4]          # above the top of the photograph it is all hair
+    hair = np.maximum(hair, KNOTS * a)
     hair = cv2.GaussianBlur(hair, (0, 0), 0.8)
     # Its strands, pulled up out of the black so there is something for the colour to sit on.
     clahe = cv2.createCLAHE(clipLimit=3.2, tileGridSize=(10, 10))
@@ -137,9 +222,19 @@ def style(img, a, closed=''):
     t = np.clip((L - 0.04) / 0.46, 0, 1) ** 0.95
     deep = np.array([120, 26, 8], np.float32); bright = np.array([255, 128, 30], np.float32); shine = np.array([255, 232, 150], np.float32)
     blue = deep + (bright - deep) * t[..., None] + shine * np.clip((L - 0.4) / 0.3, 0, 1)[..., None] * 0.5
-    # The ends are lit, as cut optical fibre is.
-    tips = np.clip((ys - PAD - 330) / 240, 0, 1)[..., None]
-    blue = blue * (1 - tips * 0.35) + np.array([255, 224, 120], np.float32) * tips * 0.35 * (0.4 + t[..., None])
+    # It runs to hot pink at the ends, and one lock beside her face is pink all the way down.
+    pink = np.array([120, 14, 110], np.float32) + (np.array([200, 80, 255], np.float32) - np.array([120, 14, 110], np.float32)) * t[..., None] + shine[::-1] * np.clip((L - 0.4) / 0.3, 0, 1)[..., None] * 0.4
+    tips = np.clip((ys - PAD - 300) / 200, 0, 1)[..., None] ** 1.2
+    lock = np.zeros(f.shape[:2], np.uint8)
+    cv2.polylines(lock, [np.round(pts([(498, 120), (520, 190), (540, 290), (548, 420), (552, 560)])).astype(np.int32)], False, 255, 20, cv2.LINE_AA)
+    lock = cv2.GaussianBlur(lock, (0, 0), 5).astype(np.float32)[..., None] / 255
+    how = np.clip(tips * 0.85 + lock, 0, 1)
+    blue = blue * (1 - how) + pink * how
+    # The ties on the two knots.
+    for (kx, ky) in ((262, 2), (448, -10)):
+        tie = np.zeros(f.shape[:2], np.uint8); cv2.ellipse(tie, tuple(np.round(P(kx, ky)).astype(int)), (26, 6), -8, 0, 360, 255, 3, cv2.LINE_AA)
+        g_ = cv2.GaussianBlur(tie, (0, 0), 1.6).astype(np.float32)[..., None] / 255
+        blue = blue * (1 - np.clip(g_ * 1.6, 0, 1)) + np.array([190, 90, 255], np.float32) * np.clip(g_ * 1.6, 0, 1)
     # Roots, dark where it grows out.
     roots = np.clip(1 - (ys - 6) / 120, 0, 1)[..., None] * np.clip(1 - np.abs(xs - 370) / 120, 0, 1)[..., None]
     blue = blue * (1 - roots * 0.55)
@@ -226,7 +321,7 @@ def style(img, a, closed=''):
     def hud(l):
         c = tuple(np.round(P(*EYES['R']['c'])).astype(int))
         cv2.ellipse(l, c, (36, 36), -22, 30, 120, 255, 1, cv2.LINE_AA)
-    if 'R' not in closed: f += glow_layer(f.shape, hud, (255, 240, 150), 1.4, 0.3)
+    f += glow_layer(f.shape, hud, (255, 240, 150), 1.4, 0.3)
 
     # Metal: a ring through the septum, a stud in one nostril, a bar through one brow, two points
     # across the bridge, a ring in the lip.
@@ -250,7 +345,7 @@ def style(img, a, closed=''):
 
 # ---- cut, crop, write
 X0, X1, Y0, Y1 = 213, 610, -PAD + 10, 551
-OUT_W, OUT_H = 420, 678
+OUT_W, OUT_H = 630, 1017
 img = pad(src)
 a = pad(matte, False).astype(np.float32) / 255
 # The top of her head is off the top of the photograph. Round it off.
@@ -266,15 +361,39 @@ bright = cv2.GaussianBlur((cv2.cvtColor(top, cv2.COLOR_BGR2HSV)[..., 2] > 80).as
 rng = np.random.default_rng(7)
 grain = cv2.GaussianBlur(rng.normal(0, 1, top.shape[:2]).astype(np.float32), (0, 0), sigmaX=0.7, sigmaY=5)[..., None] * 26
 img[:PAD + 2] = np.clip(top * (1 - bright) + (np.array([30, 26, 28], np.float32) + grain) * bright, 0, 255).astype(np.uint8)
-variants = {'open': (img, ''), 'shut': (shut(img, 'LR'), 'LR'), 'wink': (shut(img, 'R'), 'R'), 'left': (glance(img, -4.5), ''), 'right': (glance(img, 4.5), '')}
-for name, (v, closed) in variants.items():
-    s = style(v, a, closed)
-    rgba = np.dstack([s, np.clip(a * 255, 0, 255).astype(np.uint8)])[Y0 + PAD:Y1 + PAD, X0:X1]
-    rgba = cv2.resize(rgba, (OUT_W, OUT_H), interpolation=cv2.INTER_AREA if rgba.shape[1] > OUT_W else cv2.INTER_CUBIC)
-    cv2.imwrite(f'out/her-{name}.png', rgba)
-    cv2.imwrite(f'out/her-{name}.webp', rgba, [cv2.IMWRITE_WEBP_QUALITY, 84])
-    if name == 'open' or '--all' in sys.argv:
-        bg = np.zeros((OUT_H, OUT_W, 3), np.float32); bg[:] = (40, 14, 8)
-        al = rgba[..., 3:4].astype(np.float32) / 255
-        cv2.imwrite(f'out/check-{name}.jpg', cv2.resize((rgba[..., :3] * al + bg * (1 - al)).astype(np.uint8), None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC), [cv2.IMWRITE_JPEG_QUALITY, 88])
-print('done')
+img, grown = recut(img, a)
+KNOTS = np.clip(grown - a, 0, 1)
+a = grown
+
+def crop(bgr, alpha=None):
+    c = bgr[Y0 + PAD:Y1 + PAD, X0:X1]
+    if alpha is not None: c = np.dstack([c, np.clip(alpha * 255, 0, 255).astype(np.uint8)[Y0 + PAD:Y1 + PAD, X0:X1]])
+    big = cv2.resize(c, (OUT_W, OUT_H), interpolation=cv2.INTER_LANCZOS4)
+    soft = cv2.GaussianBlur(big[..., :3], (0, 0), 1.4)
+    big[..., :3] = np.clip(big[..., :3].astype(np.float32) * 1.5 - soft.astype(np.float32) * 0.5, 0, 255).astype(np.uint8)
+    return big
+
+base = style(img, a)
+cv2.imwrite('out/her.png', crop(base, a))
+cv2.imwrite('out/her.webp', crop(base, a), [cv2.IMWRITE_WEBP_QUALITY, 82])
+# The eyes' other states only differ around the eyes, so only those patches are kept: three rows
+# (shut, looking left, looking right), two boxes in each (her right eye, her left eye).
+scale = OUT_W / (X1 - X0)
+BOX = (190, 132)
+boxes = [tuple(int(round(v)) for v in ((e['c'][0] - X0) * scale - BOX[0] / 2, (e['c'][1] - Y0) * scale - BOX[1] / 2)) for e in (EYES['L'], EYES['R'])]
+sheet = np.zeros((BOX[1] * 3, BOX[0] * 2, 3), np.uint8)
+full = crop(base)
+for r, (name, v, closed) in enumerate((('shut', shut(img, 'LR'), 'LR'), ('left', glance(img, -4.5), ''), ('right', glance(img, 4.5), ''))):
+    st = crop(style(v, a, closed))
+    for c_, (bx, by) in enumerate(boxes):
+        sheet[r * BOX[1]:(r + 1) * BOX[1], c_ * BOX[0]:(c_ + 1) * BOX[0]] = st[by:by + BOX[1], bx:bx + BOX[0]]
+    outside = np.abs(st.astype(np.int16) - full.astype(np.int16)).max(axis=2)
+    for (bx, by) in boxes: outside[by:by + BOX[1], bx:bx + BOX[0]] = 0
+    print(name, 'differs from the open picture outside the eye boxes by at most', int(outside.max()))
+    if '--all' in sys.argv: cv2.imwrite(f'out/check-{name}.jpg', st, [cv2.IMWRITE_JPEG_QUALITY, 88])
+cv2.imwrite('out/her-eyes.webp', sheet, [cv2.IMWRITE_WEBP_QUALITY, 86])
+print('boxes', boxes, 'box', BOX)
+al = crop(base, a)
+bg = np.zeros((OUT_H, OUT_W, 3), np.float32); bg[:] = (40, 14, 8)
+k = al[..., 3:4].astype(np.float32) / 255
+cv2.imwrite('out/check-open.jpg', (al[..., :3] * k + bg * (1 - k)).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 88])
