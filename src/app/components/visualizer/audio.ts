@@ -6,6 +6,15 @@
 // reaches the speakers only through it, so the context is kept running for as
 // long as the page lives.
 
+/**
+ * Whether the scene follows the music. It does not: the owner watched it
+ * follow every kick and found it too much, so the city now runs at one steady
+ * pace whatever is playing. Nothing listens to the audio while this is false,
+ * so the player's sound is never rerouted. Everything that reacted is still
+ * here, and setting this to true brings it back.
+ */
+export const REACTS_TO_MUSIC = false;
+
 export const BANDS = 96;
 export const WAVE = 256;
 
@@ -23,6 +32,7 @@ const tapped = new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>();
  * draws its idle motion instead.
  */
 export function listenTo(element: HTMLMediaElement): boolean {
+  if (!REACTS_TO_MUSIC) return false;
   try {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return false;

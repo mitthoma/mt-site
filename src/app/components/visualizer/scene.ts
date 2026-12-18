@@ -1,33 +1,30 @@
 // The picture: a flight down a street of a city that never ends, at night, in
-// rain, towards a colossal concrete building that fills the far end. Every
-// part is driven by the music.
+// rain, towards a colossal concrete building that fills the far end.
 //
-//   speed        how loud it is. Quiet passages drift, loud ones rush.
+// It does not follow the music. It did, on every kick, and the owner found
+// that too much, so `REACTS_TO_MUSIC` in audio.ts is off and the scene is
+// handed one steady, slowly drifting level in place of the sound. The flight
+// holds one pace and the city stays lit. Everything below that says what a
+// part does "with the sound" describes what it does if that is switched on.
+//
+//   speed        how loud it is.
 //   towers       each one listens to its own slice of the sound. Its windows
 //                come on and its neon burns brighter with that slice.
 //   adverts      the street is hung with them: signs sticking out over the
 //                traffic, boards along the walls, screens facing the camera.
-//                They are small animated pictures (see signs.ts) and each
-//                burns with its tower. Some boards show the live spectrum.
-//   the citadel  the building at the end of the street is a level meter: low
-//                notes light its lowest floors, high notes its highest, and
-//                the slot under its cap breathes with the bass.
+//                They are small animated pictures (see signs.ts).
+//   the citadel  the building at the end of the street is a level meter.
 //   air traffic  solid craft (see mesh.ts), turned and lit like the buildings,
 //                so one being passed shows its flank and one overhead its
 //                belly. Three fly just ahead. The camera overtakes the slow
-//                ones close by, and every few seconds, and on a hard hit, a
-//                fast one comes past from behind and pulls away.
-//   the beat     every kick does four things at once: the camera surges and
-//                jolts, every light in the city jumps, a wave of light leaves
-//                the citadel and races down the street to the camera, and the
-//                wash under every craft flares.
-//   rain         always, and light: enough to wet the air, not to hide the
-//                city. It falls harder with the high notes and gusts on the hats.
-//   lightning    behind the city, on the hardest hits. Never more than about
-//                once every second and a half, and it lights the rain.
+//                ones close by, and every few seconds a fast one comes past
+//                from behind and pulls away.
+//   the beat     on a kick: the camera surges, every light jumps, a wave of
+//                light races down the street. Off with the rest.
+//   rain         always, and light: enough to wet the air, not to hide the city.
 //
-// Three looks share the one scene: night (teal rain and neon), haze (amber
-// dust) and the machine's view (red, with brackets on what it is watching).
+// Three looks share the one scene: night (teal rain and neon), haze (amber)
+// and the machine's view (red, with brackets on what it is watching).
 //
 // Canvas 2D with its own perspective maths. No library, no WebGL.
 
@@ -463,7 +460,7 @@ export class Scene {
 
     // The flight.
     const beat = still ? 0 : sound.beat;
-    const wantedSpeed = still ? 22 : 50 + sound.level * 340 + beat * 520;
+    const wantedSpeed = still ? 22 : 50 + sound.level * 260 + beat * 520;
     // It leaps forward on a kick and eases off after it.
     this.speed += (wantedSpeed - this.speed) * Math.min(1, dt * (wantedSpeed > this.speed ? 9 : 1.8));
     const step = this.speed * dt;

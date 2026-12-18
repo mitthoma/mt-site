@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { BANDS, WAVE, listenTo, read, wake } from './audio';
+import { BANDS, REACTS_TO_MUSIC, WAVE, listenTo, read, wake } from './audio';
 import { Scene, type Look, type Sound } from './scene';
 import styles from './Visualizer.module.css';
 
@@ -115,10 +115,11 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
       before = now;
       // The browser's frame time can be a moment earlier than the time the loop was started at.
       const t = Math.max(0, (now - start) / 1000);
-      const listening = live.current.isPlaying && read(heard.bands, heard.wave);
+      const listening = REACTS_TO_MUSIC && live.current.isPlaying && read(heard.bands, heard.wave);
       for (let i = 0; i < BANDS; i++) {
         // With nothing playing the city still breathes, slowly, so the screen is never dead.
-        const idle = 0.1 + 0.07 * Math.sin(t * 0.6 + i * 0.37) * Math.sin(t * 0.21 + i * 0.11);
+        // With nothing to follow, the city keeps one steady level: lit, and drifting a little so it is not frozen.
+        const idle = 0.4 + 0.13 * Math.sin(t * 0.5 + i * 0.37) * Math.sin(t * 0.19 + i * 0.11);
         const target = listening ? heard.bands[i] : idle;
         const rate = target > sound.bands[i] ? (still ? 4 : 22) : (still ? 1.5 : 5);
         sound.bands[i] += (target - sound.bands[i]) * Math.min(1, dt * rate);
