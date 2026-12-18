@@ -1,0 +1,258 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { BANDS, WAVE, listenTo, read, wake } from './audio';
+import { Scene, type Look, type Sound } from './scene';
+import styles from './Visualizer.module.css';
+
+interface Props {
+  isOpen: boolean;
+  onClose: () => void;
+  /** The player's own <audio> element. The visualizer listens to it and never makes a second one. */
+  audioRef: RefObject<HTMLAudioElement | null>;
+  isPlaying: boolean;
+  title: string;
+  artist: string;
+  trackNumber: number;
+  trackCount: number;
+  currentTime: number;
+  duration: number;
+  onPlayPause: () => void;
+  onNext: () => void;
+  onPrevious: () => void;
+  onSeek: (seconds: number) => void;
+}
+
+const clock = (seconds: number) => {
+  if (!seconds || Number.isNaN(seconds)) return '0:00';
+  return `${Math.floor(seconds / 60)}:${Math.floor(seconds % 60).toString().padStart(2, '0')}`;
+};
+
+/** How long the controls stay after the last movement, while music is playing. */
+const CONTROLS_LINGER_MS = 2800;
+
+/**
+ * A full-screen scene drawn from whatever the site's player is playing.
+ * `scene.ts` says what is in the picture. This file is the frame around it:
+ * the listening, the loop, the controls and the keys.
+ */
+export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title, artist, trackNumber, trackCount, currentTime, duration, onPlayPause, onNext, onPrevious, onSeek }: Props) {
+  const root = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [look, setLook] = useState<Look>('haze');
+  const [controls, setControls] = useState(true);
+  const [canFill, setCanFill] = useState(false);
+  // The loop reads these without restarting when they change.
+  const live = useRef({ look, isPlaying });
+  live.current = { look, isPlaying };
+
+  // Listen to the element that is playing now. A new track is a new element, so this runs again.
+  useEffect(() => {
+    if (isOpen && audioRef.current) listenTo(audioRef.current);
+  }, [isOpen, audioRef, trackNumber]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setCanFill(typeof document !== 'undefined' && document.fullscreenEnabled === true);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    root.current?.focus();
+    const onVisible = () => { if (document.visibilityState === 'visible') wake(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener('visibilitychange', onVisible);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    };
+  }, [isOpen]);
+
+  // The drawing loop.
+  useEffect(() => {
+    if (!isOpen || !canvas.current) return;
+    const el = canvas.current;
+    const g = el.getContext('2d');
+    if (!g) return;
+    const scene = new Scene();
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const heard = { bands: new Float32Array(BANDS), wave: new Float32Array(WAVE) };
+    const sound: Sound = { bands: new Float32Array(BANDS), wave: new Float32Array(WAVE), bass: 0, high: 0, level: 0, pulse: 0 };
+    let lastBass = 0;
+    let width = 0;
+    let height = 0;
+
+    const fit = () => {
+      // Sharper than this costs more than it shows on a scene made of haze.
+      const scale = Math.min(window.devicePixelRatio || 1, 1.75);
+      width = el.clientWidth;
+      height = el.clientHeight;
+      el.width = Math.round(width * scale);
+      el.height = Math.round(height * scale);
+      g.setTransform(scale, 0, 0, scale, 0, 0);
+    };
+    fit();
+    const watcher = new ResizeObserver(fit);
+    watcher.observe(el);
+
+    let frame = 0;
+    let before = performance.now();
+    const start = before;
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - before) / 1000);
+      before = now;
+      const t = (now - start) / 1000;
+      const listening = live.current.isPlaying && read(heard.bands, heard.wave);
+      for (let i = 0; i < BANDS; i++) {
+        // With nothing playing the city still breathes, slowly, so the screen is never dead.
+        const idle = 0.1 + 0.07 * Math.sin(t * 0.6 + i * 0.37) * Math.sin(t * 0.21 + i * 0.11);
+        const target = listening ? heard.bands[i] : idle;
+        const rate = target > sound.bands[i] ? (still ? 4 : 22) : (still ? 1.5 : 5);
+        sound.bands[i] += (target - sound.bands[i]) * Math.min(1, dt * rate);
+      }
+      for (let i = 0; i < WAVE; i++) {
+        const target = listening ? heard.wave[i] : 0.05 * Math.sin(i * 0.11 + t * 1.3) * Math.sin(i * 0.023 - t * 0.4);
+        sound.wave[i] += (target - sound.wave[i]) * (listening ? 1 : Math.min(1, dt * 6));
+      }
+      let bass = 0, high = 0, level = 0;
+      for (let i = 0; i < BANDS; i++) {
+        level += sound.bands[i];
+        if (i < 12) bass += sound.bands[i];
+        if (i >= 60) high += sound.bands[i];
+      }
+      sound.bass = bass / 12;
+      sound.high = high / (BANDS - 60);
+      sound.level = level / BANDS;
+      // A hit is the low end rising faster than it was. The pulse jumps on one and then decays.
+      const rise = Math.max(0, sound.bass - lastBass);
+      lastBass += (sound.bass - lastBass) * Math.min(1, dt * 9);
+      sound.pulse = Math.max(sound.pulse - dt * 2.4, Math.min(1, rise * 7));
+
+      scene.draw(g, width, height, t, dt, sound, live.current.look, still);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      watcher.disconnect();
+    };
+  }, [isOpen]);
+
+  // Controls fade while music plays and nothing is touched. Any movement, key or focus brings them back.
+  const hideTimer = useRef<ReturnType<typeof setTimeout>>();
+  const stir = useCallback(() => {
+    setControls(true);
+    clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => {
+      if (live.current.isPlaying && !root.current?.querySelector(':focus-visible')) setControls(false);
+    }, CONTROLS_LINGER_MS);
+  }, []);
+  useEffect(() => {
+    if (!isOpen) return;
+    stir();
+    return () => clearTimeout(hideTimer.current);
+  }, [isOpen, isPlaying, stir]);
+
+  const fill = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else void root.current?.requestFullscreen?.().catch(() => {});
+  }, []);
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    stir();
+    const onControl = event.target instanceof HTMLButtonElement || event.target instanceof HTMLInputElement;
+    if (event.key === 'Escape') {
+      // In full screen the browser uses Escape to leave it. The next press closes.
+      if (!document.fullscreenElement) onClose();
+    } else if (event.key === ' ' && !onControl) {
+      event.preventDefault();
+      onPlayPause();
+    } else if (event.key === 'ArrowRight' && !(event.target instanceof HTMLInputElement)) onNext();
+    else if (event.key === 'ArrowLeft' && !(event.target instanceof HTMLInputElement)) onPrevious();
+    else if (event.key.toLowerCase() === 'm') setLook((l) => (l === 'haze' ? 'machine' : 'haze'));
+    else if (event.key.toLowerCase() === 'f' && canFill) fill();
+    else if (event.key === 'Tab') {
+      // Keep the Tab key inside the visualizer while it covers the page.
+      const stops = Array.from(root.current?.querySelectorAll<HTMLElement>('button, input') ?? []);
+      if (stops.length === 0) return;
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === root.current)) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+  };
+
+  if (!isOpen) return null;
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+  return (
+    <div
+      ref={root}
+      className={`${styles.root} ${look === 'machine' ? styles.machine : ''} ${controls ? '' : styles.quiet}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Music visualizer, playing ${title}`}
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
+      onPointerMove={stir}
+      onPointerDown={stir}
+    >
+      <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
+      <div className={styles.lines} aria-hidden="true" />
+
+      <div className={`${styles.top} ${styles.fades}`}>
+        <p className={styles.prompt} aria-hidden="true">
+          mitchell@localhost:<span>~/music</span>$ play {slug}
+        </p>
+        <div className={styles.actions}>
+          <button type="button" className={styles.button} onClick={() => setLook(look === 'haze' ? 'machine' : 'haze')} aria-pressed={look === 'machine'} title="Switch look (M)">
+            <i aria-hidden="true" />{look === 'haze' ? 'Machine view' : 'Haze view'}
+          </button>
+          {canFill && (
+            <button type="button" className={`${styles.button} ${styles.fill}`} onClick={fill} title="Full screen (F)">
+              <i aria-hidden="true" />Full screen
+            </button>
+          )}
+          <button type="button" className={styles.button} onClick={onClose} title="Close (Esc)">
+            <i aria-hidden="true" />Close
+          </button>
+        </div>
+      </div>
+
+      <div className={styles.bottom}>
+        <div className={styles.now}>
+          <p className={styles.count}>Track {trackNumber} of {trackCount}</p>
+          <h2 className={styles.title}>{title}</h2>
+          <p className={styles.artist}>Written and produced by {artist}</p>
+        </div>
+        <div className={`${styles.transport} ${styles.fades}`}>
+          <button type="button" className={styles.round} onClick={onPrevious} aria-label="Previous track">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M19 5 9 12l10 7V5Z" /></svg>
+          </button>
+          <button type="button" className={`${styles.round} ${styles.play}`} onClick={onPlayPause} aria-label={isPlaying ? 'Pause' : 'Play'}>
+            {isPlaying
+              ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+              : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z" /></svg>}
+          </button>
+          <button type="button" className={styles.round} onClick={onNext} aria-label="Next track">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5v14M5 5l10 7-10 7V5Z" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <div className={`${styles.seek} ${styles.fades}`}>
+        <span>{clock(currentTime)}</span>
+        <input
+          type="range"
+          min={0}
+          max={duration || 0}
+          step={0.1}
+          value={Math.min(currentTime, duration || 0)}
+          onChange={(event) => onSeek(Number(event.target.value))}
+          aria-label="Position in track"
+          aria-valuetext={`${clock(currentTime)} of ${clock(duration)}`}
+          style={{ ['--played' as string]: `${duration ? (currentTime / duration) * 100 : 0}%` }}
+        />
+        <span>{clock(duration)}</span>
+      </div>
+    </div>
+  );
+}

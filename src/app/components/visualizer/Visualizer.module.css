@@ -1,0 +1,259 @@
+/* The frame around the visualizer's canvas: the prompt, the buttons, the
+   title and the seek line. The site's own pieces are reused on purpose: the
+   prompt from the header, the square-bullet buttons from the nav, Tomorrow
+   for the title. The accent follows the look: amber in haze, red in the
+   machine's view. */
+.root {
+  --accent: #ffb454;
+  --ink: #fff;
+  --soft: rgba(255, 255, 255, 0.62);
+  --edge: rgba(255, 255, 255, 0.34);
+  position: fixed;
+  inset: 0;
+  /* Above everything on the page, the header's menu button included. */
+  z-index: 2147483000;
+  background: #000;
+  color: var(--ink);
+  font-family: var(--font-tomorrow), ui-monospace, monospace;
+  overflow: hidden;
+  outline: none;
+  animation: arrive 0.7s ease both;
+}
+.machine {
+  --accent: #ff4a34;
+}
+@keyframes arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Fine horizontal lines over the picture. Heavier in the machine's view. */
+.lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.16) 2px 3px);
+  opacity: 0.55;
+  transition: opacity 0.9s ease;
+}
+.machine .lines { opacity: 1; }
+
+.fades {
+  transition: opacity 0.6s ease;
+}
+.quiet .fades {
+  opacity: 0;
+  pointer-events: none;
+}
+.quiet { cursor: none; }
+/* Anything reached by keyboard is shown, whatever the timer says. */
+.quiet .fades:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem;
+}
+.prompt {
+  margin: 0.45rem 0 0;
+  font-size: 0.8rem;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.prompt span { color: var(--accent); transition: color 0.9s ease; }
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  flex: none;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.8rem;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid var(--edge);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.button i {
+  width: 5px;
+  height: 5px;
+  background: var(--soft);
+  transition: background-color 0.2s ease;
+}
+.button:hover { border-color: var(--ink); background: rgba(0, 0, 0, 0.7); }
+.button:hover i, .button[aria-pressed='true'] i { background: var(--accent); }
+
+.bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3.4rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.5rem;
+  padding: 0 1.25rem;
+}
+.now { min-width: 0; }
+.count {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  color: var(--accent);
+  transition: color 0.9s ease;
+}
+.title {
+  margin: 0;
+  font-size: clamp(2.1rem, 7.4vw, 5.6rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  text-shadow: 0 0 34px rgba(0, 0, 0, 0.7);
+}
+.artist {
+  margin: 0.6rem 0 0;
+  font-family: inherit;
+  font-size: 0.85rem;
+  color: var(--soft);
+}
+
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: none;
+}
+.round {
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid var(--edge);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+.round svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.round:hover { border-color: var(--accent); color: var(--accent); }
+.play {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-color: var(--ink);
+}
+.play svg { width: 1.35rem; height: 1.35rem; }
+
+.root :is(button, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* The seek line runs the full width along the bottom edge. */
+.seek {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0 1.25rem 1.1rem;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+.seek input {
+  flex: 1;
+  min-width: 0;
+  height: 1.5rem;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.seek input::-webkit-slider-runnable-track {
+  height: 2px;
+  background: linear-gradient(to right, var(--accent) var(--played), rgba(255, 255, 255, 0.26) var(--played));
+}
+.seek input::-moz-range-track {
+  height: 2px;
+  background: rgba(255, 255, 255, 0.26);
+}
+.seek input::-moz-range-progress {
+  height: 2px;
+  background: var(--accent);
+}
+.seek input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 9px;
+  height: 15px;
+  margin-top: -6.5px;
+  background: var(--ink);
+  border: 0;
+  border-radius: 0;
+}
+.seek input::-moz-range-thumb {
+  width: 9px;
+  height: 15px;
+  background: var(--ink);
+  border: 0;
+  border-radius: 0;
+}
+
+@media (max-width: 640px) {
+  .top { padding: 0.9rem 1rem; }
+  .prompt { display: none; }
+  .actions { width: 100%; justify-content: flex-end; }
+  /* A phone already gives the picture the whole screen. */
+  .fill { display: none; }
+  .bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.1rem;
+    padding: 0 1rem;
+    bottom: 3.2rem;
+  }
+  .seek { padding: 0 1rem 0.9rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root { animation: none; }
+  .fades, .lines, .prompt span, .count { transition: none; }
+}
