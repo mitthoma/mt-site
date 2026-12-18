@@ -40,9 +40,9 @@
 //                front can be seen from the street; standing on some of the
 //                bridges; and, cropped to her eyes, on some wall boards.
 //                She does not stay in them. On one screen she has stepped
-//                out and stands in front of it as light, on the next she
-//                reaches an arm out over the street, on the next she waves,
-//                and the one after that is failing. See `comeOut`.
+//                out and stands in front of it as light, the next is close
+//                on her eyes, on the next she leans out towards you and
+//                goes back, and the one after that is failing. See `comeOut`.
 //   rain         always, and light: enough to wet the air, not to hide the city.
 //
 // Three looks share the one scene: night (teal rain and neon), haze (amber)
@@ -52,7 +52,7 @@
 
 import { BANDS } from './audio';
 import { JETS, LAMPS, LENGTH, PODS, buildCraft, drawCraft } from './mesh';
-import { ARM, AWAY, faceFrame, type Act } from './portrait';
+import { AWAY, EYES, POSTER, faceFrame, type Act } from './portrait';
 import { FRAMES, WIDE, makeAdverts, type Adverts } from './signs';
 import { lamp, parked, person, stall, vent, type Pen, type Person, type Stall } from './street';
 
@@ -775,7 +775,7 @@ export class Scene {
     // How far out of a screen she is: not at all while it is small and far off, fully once it is
     // close enough for it to be worth seeing, and back in as it passes.
     const outness = (wide: number, z: number) => clamp(((wide * focal) / z - 38) / 34, 0, 1) * clamp((z - 46) / 60, 0, 1);
-    const bigScreen = (image: HTMLCanvasElement, x0: number, x1: number, top: number, bottom: number, z: number, phase: number, over?: HTMLCanvasElement, overAlpha = 0) => {
+    const bigScreen = (image: HTMLCanvasElement, x0: number, x1: number, top: number, bottom: number, z: number, phase: number, over?: HTMLCanvasElement, overAlpha = 0, close = 0) => {
       const left = Math.min(x0, x1);
       const width = Math.abs(x1 - x0);
       const tall = bottom - top;
@@ -800,7 +800,15 @@ export class Scene {
       g.fillStyle = rgba(blend([84, 96, 122], fogLit, fog * 0.9));
       g.fillRect(left - rim, top - rim, width + rim * 2, Math.max(1, rim * 0.16));
       g.fillRect(left - rim, top - rim, Math.max(1, rim * 0.16), tall + rim * 2.7);
-      g.drawImage(image, left, top, width, tall);
+      if (close > 0) {
+        // Close on her eyes, drifting a little, as a camera held by hand would.
+        const sw = POSTER.w / (1 + close);
+        const sh = POSTER.h / (1 + close);
+        const drift = still ? 0 : t;
+        const sx = clamp(EYES.x - sw / 2 + Math.sin(drift * 0.23 + phase) * 14, 0, POSTER.w - sw);
+        const sy = clamp(EYES.y - sh * 0.46 + Math.sin(drift * 0.17 + phase * 2) * 8, 0, POSTER.h - sh);
+        g.drawImage(image, sx, sy, sw, sh, left, top, width, tall);
+      } else g.drawImage(image, left, top, width, tall);
       if (over && overAlpha > 0.01) {
         // The same screen with her gone from it, faded in as she steps out.
         g.globalAlpha = overAlpha;
@@ -828,95 +836,61 @@ export class Scene {
       }
     };
 
-    // She does not stay in them. Depending on the screen she has stepped out and stands in front
-    // of it, bigger than it is, or she reaches an arm out over the street, or she waves. All of
-    // that is light: drawn nearer the camera than the screen, so it slides against the screen as
-    // the camera moves, which is what makes it stand out from it. `side` is which side of the
-    // street the screen is on, 0 for one over the middle.
-    const comeOut = (act: Act, mid: number, low: number, tall: number, wide: number, z: number, side: -1 | 0 | 1, phase: number) => {
-      const outNow = outness(wide, z);
-      if (act === 3 || outNow <= 0) return;
+    // She does not stay in them. On some screens she has stepped out and stands in front, half
+    // as big again as the frame. On others she leans out towards the camera and goes back in.
+    // Either way it is light: drawn nearer the camera than the screen, so it slides against the
+    // screen as the camera moves, which is what makes it stand out from it. `side` is which side
+    // of the street the screen is on, 0 for one over the middle. `outAmount` is how far out she
+    // is, 0 to 1, and the screen behind empties by that much as she leaves it.
+    const outAmount = (act: Act, wide: number, z: number, phase: number): number => {
+      if (act !== 0 && act !== 2) return 0;
+      const near = outness(wide, z);
+      if (act === 0) return near;
+      // Out and back, slowly.
+      const cycle = ((still ? 0 : t) * 0.085 + phase * 0.37) % 1;
+      const e = clamp((cycle - 0.1) / 0.22, 0, 1) * clamp((0.92 - cycle) / 0.22, 0, 1);
+      return near * e * e * (3 - 2 * e);
+    };
+    const comeOut = (act: Act, mid: number, low: number, tall: number, wide: number, z: number, side: -1 | 0 | 1, phase: number): void => {
       const now = still ? 0 : t;
-      const dim = (1 - fogAt(z) * 0.92) * (0.84 + 0.1 * Math.sin(now * 23 + phase * 5)) * outNow;
+      const outNow = outAmount(act, wide, z, phase);
+      if (outNow <= 0.01) return;
+      const dim = (1 - fogAt(z) * 0.92) * (0.84 + 0.1 * Math.sin(now * 23 + phase * 5)) * Math.min(1, outNow * 1.6);
       // Now and then the projection drops out for an instant.
       if (dim < 0.05 || chance(Math.floor(phase * 131), 7, Math.floor(now * 9)) < 0.03) return;
       const out = side === 0 ? (phase % 2 < 1 ? -1 : 1) : -side;
-      if (act === 0) {
-        const lean = (side === 0 ? 46 : 30) + 12 * Math.sin(now * 0.45 + phase);
-        const zh = z - lean;
-        if (zh < NEAR + 6) return;
-        const hx = mid + out * wide * 0.1 + Math.sin(now * 0.3 + phase) * wide * 0.03;
-        // Half as big again as the screen she came out of, so her head clears the top of its frame.
-        const hw = wide * 1.42;
-        const base = low - tall * 0.12;
-        const l = px(hx - hw / 2, zh);
-        const w = px(hx + hw / 2, zh) - l;
-        const top = py(base + tall * 1.42, zh);
-        const h = py(base, zh) - top;
-        g.globalCompositeOperation = 'lighter';
-        // The light that carries her out of the screen, from its edges to hers.
-        g.fillStyle = rgba([80, 170, 255], 0.07 * dim);
-        for (const edge of [-1, 1]) {
-          g.beginPath();
-          g.moveTo(px(mid + (edge * wide) / 2, z), py(low + tall, z));
-          g.lineTo(edge < 0 ? l : l + w, top + h * 0.1);
-          g.lineTo(edge < 0 ? l : l + w, top + h * 0.8);
-          g.lineTo(px(mid + (edge * wide) / 2, z), py(low, z));
-          g.fill();
-        }
-        const image = adverts.ghost(faceFrame(now, phase, 0, out as -1 | 1));
-        g.globalCompositeOperation = 'source-over';
-        g.globalAlpha = 0.4 * dim;
-        g.drawImage(image, l, top, w, h);
-        g.globalCompositeOperation = 'lighter';
-        g.globalAlpha = 0.7 * dim;
-        g.drawImage(image, l, top, w, h);
-        g.globalAlpha = 0.16 * dim;
-        g.drawImage(image, l + w * 0.014, top, w, h);
-      } else {
-        const sprite = adverts.arm();
-        g.globalCompositeOperation = 'lighter';
-        let sx: number, sy: number, hx: number, hy: number, wide2: number, show: number;
-        if (act === 1) {
-          // Out and back, slowly: the hand ends up most of the screen's width nearer the camera.
-          const cycle = (now * 0.1 + phase * 0.37) % 1;
-          const reach = clamp((cycle - 0.08) / 0.24, 0, 1) * clamp((0.94 - cycle) / 0.22, 0, 1);
-          show = clamp(reach * 4, 0, 1);
-          const far = wide * 0.85 * (reach * reach * (3 - 2 * reach));
-          const zh = Math.max(NEAR + 8, z - far * 0.9);
-          sx = px(mid + out * wide * 0.2, z);
-          sy = py(low + tall * 0.27, z);
-          hx = px(mid + out * (wide * 0.2 + far * 0.8) + Math.sin(now * 0.9 + phase) * 2, zh);
-          hy = py(low + tall * 0.27 + far * (side === 0 ? -0.55 : 0.22), zh);
-          wide2 = (wide * 0.26 * focal) / zh;
-        } else {
-          // A wave: from beside her, up past the top corner of the frame.
-          const cycle = (now * 0.13 + phase * 0.29) % 1;
-          show = clamp((cycle - 0.1) / 0.08, 0, 1) * clamp((0.72 - cycle) / 0.08, 0, 1);
-          const zh = z - 9;
-          const swing = Math.sin(now * 5.2 + phase) * 0.3 * show;
-          sx = px(mid + out * wide * 0.36, zh);
-          sy = py(low + tall * 0.2, zh);
-          const long = tall * 0.62;
-          hx = sx + (Math.sin(out * 0.28 + swing) * long * focal) / zh;
-          hy = sy - (Math.cos(out * 0.28 + swing) * long * focal) / zh;
-          wide2 = (wide * 0.26 * focal) / zh;
-        }
-        if (show > 0.02) {
-          // The hand keeps its shape. Only the forearm stretches to cover the distance.
-          const long = Math.hypot(hx - sx, hy - sy);
-          const handTall = (wide2 * ARM.wrist) / ARM.w;
-          g.save();
-          g.translate(hx, hy);
-          g.rotate(Math.atan2(hx - sx, -(hy - sy)));
-          g.globalAlpha = dim * show;
-          g.drawImage(sprite, 0, 0, ARM.w, ARM.wrist, -wide2 / 2, -handTall * 0.3, wide2, handTall);
-          g.drawImage(sprite, 0, ARM.wrist, ARM.w, ARM.h - ARM.wrist, -wide2 / 2, handTall * 0.7, wide2, Math.max(handTall * 0.6, long - handTall * 0.7));
-          g.globalAlpha = dim * show * 0.2;
-          g.drawImage(sprite, 0, 0, ARM.w, ARM.wrist, -wide2 / 2 + wide2 * 0.03, -handTall * 0.3, wide2, handTall);
-          g.restore();
-        }
+      const lean = ((side === 0 ? 46 : 30) + 12 * Math.sin(now * 0.45 + phase)) * outNow;
+      const zh = z - lean;
+      if (zh < NEAR + 6) return;
+      // Half as big again as the screen she came out of, so her head clears the top of its frame.
+      const size = 1 + 0.42 * outNow;
+      const hx = mid + (out * wide * 0.1 + Math.sin(now * 0.3 + phase) * wide * 0.03) * outNow;
+      const hw = wide * size;
+      const base = low - tall * 0.12 * outNow;
+      const l = px(hx - hw / 2, zh);
+      const w = px(hx + hw / 2, zh) - l;
+      const top = py(base + tall * size, zh);
+      const h = py(base, zh) - top;
+      g.globalCompositeOperation = 'lighter';
+      // The light that carries her out of the screen, from its edges to hers.
+      g.fillStyle = rgba([80, 170, 255], 0.07 * dim);
+      for (const edge of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(px(mid + (edge * wide) / 2, z), py(low + tall, z));
+        g.lineTo(edge < 0 ? l : l + w, top + h * 0.1);
+        g.lineTo(edge < 0 ? l : l + w, top + h * 0.8);
+        g.lineTo(px(mid + (edge * wide) / 2, z), py(low, z));
+        g.fill();
       }
+      const image = adverts.ghost(faceFrame(now, phase, act, out as -1 | 1));
+      g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = 0.5 * dim;
+      g.drawImage(image, l, top, w, h);
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = 0.55 * dim;
+      g.drawImage(image, l, top, w, h);
+      g.globalAlpha = 0.14 * dim;
+      g.drawImage(image, l + w * 0.014, top, w, h);
       g.globalAlpha = 1;
       g.globalCompositeOperation = 'source-over';
     };
@@ -1008,9 +982,10 @@ export class Scene {
             g.stroke();
           }
           if (t0 < H && w > 6) {
-            // Every other bridge she has stepped off, towards whoever is flying at her. On the rest she reaches down.
-            const act: Act = Math.floor(y) % 2 ? 0 : 1;
-            bigScreen(adverts.face(faceFrame(still ? 0 : t, y % 4, act)), l, l + w, t0, t0 + tall, z, y % 4, act === 0 ? adverts.face(AWAY) : undefined, outness(wide, z));
+// The bridges take turns: stepped off towards whoever is flying at her, leaning out, close on her eyes.
+            const act = ([0, 2, 1] as Act[])[Math.floor(y) % 3];
+            const gone = outAmount(act, wide, z, y % 4);
+            bigScreen(adverts.face(faceFrame(still ? 0 : t, y % 4, act)), l, l + w, t0, t0 + tall, z, y % 4, gone > 0 ? adverts.face(AWAY) : undefined, gone, act === 1 ? 0.9 : 0);
             // And her light on the road under her.
             if (z < 900) {
               g.globalCompositeOperation = 'lighter';
@@ -1447,7 +1422,8 @@ export class Scene {
           g.globalCompositeOperation = 'source-over';
           const act = tower.poster.act;
           const frame = faceFrame(still ? 0 : t, tower.poster.phase, act, -tower.side as -1 | 1);
-          bigScreen(adverts.face(frame), px(mid - wide / 2, tower.z), px(mid + wide / 2, tower.z), py(tower.poster.low + tower.poster.tall, tower.z), py(tower.poster.low, tower.z), tower.z, tower.poster.phase, act === 0 && tower.rank === 0 ? adverts.face(AWAY) : undefined, outness(wide, tower.z));
+          const gone = tower.rank === 0 ? outAmount(act, wide, tower.z, tower.poster.phase) : 0;
+          bigScreen(adverts.face(frame), px(mid - wide / 2, tower.z), px(mid + wide / 2, tower.z), py(tower.poster.low + tower.poster.tall, tower.z), py(tower.poster.low, tower.z), tower.z, tower.poster.phase, gone > 0 ? adverts.face(AWAY) : undefined, gone, act === 1 && tower.rank === 0 ? 0.9 : 0);
           if (tower.rank === 0) comeOut(act, mid, tower.poster.low, tower.poster.tall, wide, tower.z, tower.side, tower.poster.phase);
           g.globalCompositeOperation = 'lighter';
         }

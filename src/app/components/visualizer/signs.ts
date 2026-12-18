@@ -6,7 +6,7 @@
 // real person in any picture. Each advert has four frames, so signs blink,
 // scroll and move the way a street of them does.
 
-import { POSTER, arm, portrait, projection, type FaceFrame } from './portrait';
+import { AWAY, EYES, POSTER, faceReady, loadFace, portrait, projection, type FaceFrame } from './portrait';
 
 export const FRAMES = 4;
 export const TALL = { w: 84, h: 208 };
@@ -26,12 +26,12 @@ export interface Adverts {
    *   face    a frame of her on a screen
    *   ghost   the same frame as light standing in the air
    *   banner  a frame cropped to her eyes, for the long boards on the walls
-   *   arm     her forearm and hand, as light
+   * Until her pictures have arrived, `face` and `banner` give the empty
+   * screen and `ghost` gives nothing.
    */
   face: (frame: FaceFrame) => HTMLCanvasElement;
   ghost: (frame: FaceFrame) => HTMLCanvasElement;
   banner: (frame: FaceFrame) => HTMLCanvasElement;
-  arm: () => HTMLCanvasElement;
 }
 
 type Ink = { a: string; b: string; c: string; white: string; panel: string };
@@ -323,21 +323,25 @@ export function makeAdverts(a: string, b: string, c: string, panel: string): Adv
       return value;
     };
   };
-  const face = keep((frame: FaceFrame) => portrait(ink, frame, caption));
-  const ghost = keep((frame: FaceFrame) => projection(ink, frame));
-  const banner = keep((frame: FaceFrame) => {
+  loadFace();
+  const made = { face: keep((frame: FaceFrame) => portrait(ink, frame, caption)), ghost: keep((frame: FaceFrame) => projection(ink, frame)) };
+  const face = (frame: FaceFrame) => made.face(faceReady() ? frame : AWAY);
+  const nothing = document.createElement('canvas');
+  nothing.width = nothing.height = 2;
+  const ghost = (frame: FaceFrame) => (faceReady() ? made.ghost(frame) : nothing);
+  const crop = keep((frame: FaceFrame) => {
     const canvas = document.createElement('canvas');
     canvas.width = WIDE.w;
     canvas.height = WIDE.h;
     const g = canvas.getContext('2d') as CanvasRenderingContext2D;
-    const tall = (POSTER.w * WIDE.h) / WIDE.w;
-    // Her eyes are 300 down the portrait, a little higher once the face was made shorter.
-    g.drawImage(face(frame), 0, 304 - tall * 0.46, POSTER.w, tall, 0, 0, WIDE.w, WIDE.h);
+    const wide = POSTER.w * 0.82;
+    const tall = (wide * WIDE.h) / WIDE.w;
+    g.drawImage(made.face(frame), EYES.x - wide / 2, EYES.y - tall * 0.42, wide, tall, 0, 0, WIDE.w, WIDE.h);
     g.strokeStyle = 'rgb(56,134,255)';
     g.lineWidth = 3;
     g.strokeRect(1.5, 1.5, WIDE.w - 3, WIDE.h - 3);
     return canvas;
   });
-  const hand = keep(() => arm(ink));
-  return { tall: render(TALL_DRAW, TALL, ink), wide: render(WIDE_DRAW, WIDE, ink), face, ghost, banner, arm: () => hand(0) };
+  const banner = (frame: FaceFrame) => crop(faceReady() ? frame : AWAY);
+  return { tall: render(TALL_DRAW, TALL, ink), wide: render(WIDE_DRAW, WIDE, ink), face, ghost, banner };
 }
