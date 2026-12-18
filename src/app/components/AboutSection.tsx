@@ -1,4 +1,5 @@
 import styles from '../home.module.css';
+import Globe from './Globe';
 
 const stack = [
   { group: 'Languages and frameworks', items: 'TypeScript, Node.js, Express, React, Next.js, Vue, Nuxt, Python' },
@@ -25,9 +26,7 @@ export default function AboutSection() {
             <p className={styles.lede}>
               I let coding agents work on real projects, review what they did, and publish the numbers. Two questions interest me: is the code still clean a month later, and is the setup safe to leave running. So far the answer to both is the same.
             </p>
-          </div>
-          <div>
-            <h3 className={styles.subhead}>Stack</h3>
+            <h3 className={`${styles.subhead} ${styles.stackHead}`}>Stack</h3>
             <dl className={styles.stack}>
               {stack.map((s) => (
                 <div key={s.group}>
@@ -36,6 +35,9 @@ export default function AboutSection() {
                 </div>
               ))}
             </dl>
+          </div>
+          <div className={styles.aboutGlobe}>
+            <Globe />
           </div>
         </div>
 

@@ -1,0 +1,128 @@
+/* The wireframe globe in the About section. Every size hangs off --d, the
+   globe's diameter, so it shrinks on a phone by changing one number. */
+.wrap {
+  --d: 300px;
+  --ring: rgba(255, 255, 255, 0.22);
+  --ring-strong: rgba(255, 255, 255, 0.6);
+  --accent: #ffd166;
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+}
+
+.stage {
+  width: var(--d);
+  height: var(--d);
+  perspective: 1200px;
+}
+
+.tilt {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(-22deg) rotateZ(14deg);
+}
+
+.globe {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: spin 48s linear infinite;
+  animation-play-state: var(--play, running);
+}
+@keyframes spin {
+  to { transform: rotateY(360deg); }
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--ring);
+}
+.strong { border-color: var(--ring-strong); }
+/* Lines of latitude: a ring laid flat, lifted, and shrunk to fit the sphere at that height. */
+.equator { transform: rotateX(90deg); }
+.north { transform: rotateX(90deg) translateZ(calc(var(--d) * 0.25)) scale(0.866); }
+.south { transform: rotateX(90deg) translateZ(calc(var(--d) * -0.25)) scale(0.866); }
+.farNorth { transform: rotateX(90deg) translateZ(calc(var(--d) * 0.4333)) scale(0.5); }
+.farSouth { transform: rotateX(90deg) translateZ(calc(var(--d) * -0.4333)) scale(0.5); }
+
+/* A marker sits on the surface and turns with the globe. */
+.marker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(var(--lon)) rotateX(var(--lat)) translateZ(calc(var(--d) / 2));
+}
+.marker::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  background: #000;
+  border: 1px solid var(--ring-strong);
+  transition: background-color 0.4s ease, border-color 0.4s ease;
+}
+.lit::before {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.22);
+}
+.lit::after {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--accent);
+  animation: ping 1.8s ease-out infinite;
+  animation-play-state: var(--play, running);
+}
+@keyframes ping {
+  0% { transform: scale(0.6); opacity: 1; }
+  100% { transform: scale(1.8); opacity: 0; }
+}
+
+.caption {
+  margin: 0;
+  min-height: 3.2rem;
+  text-align: center;
+  line-height: 1.5;
+}
+.caption strong {
+  display: block;
+  color: #fff;
+  font-weight: 700;
+}
+.caption span {
+  color: #9ca3af;
+  font-size: 0.925rem;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 520px) {
+  .wrap { --d: 232px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .globe, .lit::after { animation: none; }
+}
