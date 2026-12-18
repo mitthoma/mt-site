@@ -79,8 +79,14 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
     const scene = new Scene();
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const heard = { bands: new Float32Array(BANDS), wave: new Float32Array(WAVE) };
-    const sound: Sound = { bands: new Float32Array(BANDS), wave: new Float32Array(WAVE), bass: 0, mid: 0, high: 0, level: 0, pulse: 0 };
-    let lastBass = 0;
+    const sound: Sound = { bands: new Float32Array(BANDS), wave: new Float32Array(WAVE), bass: 0, mid: 0, high: 0, level: 0, pulse: 0, beat: 0, hat: 0, kicks: 0 };
+    // For finding the hits: what each end of the sound was a frame ago, and how much it usually moves.
+    const lowBefore = new Float32Array(14);
+    const highBefore = new Float32Array(32);
+    let lowUsual = 0.4;
+    let highUsual = 0.4;
+    let sinceKick = 1;
+    let sinceHat = 1;
     let width = 0;
     let height = 0;
 
@@ -132,10 +138,32 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
       sound.mid = mid / 32;
       sound.high = high / (BANDS - 60);
       sound.level = level / BANDS;
-      // A hit is the low end rising faster than it was. The pulse jumps on one and then decays.
-      const rise = Math.max(0, sound.bass - lastBass);
-      lastBass += (sound.bass - lastBass) * Math.min(1, dt * 9);
-      sound.pulse = Math.max(sound.pulse - dt * 2.4, Math.min(1, rise * 7));
+      // A kick is the low end jumping by much more than it usually does from one frame to the next.
+      // A hat or a snare is the same thing at the top. Both are found in the raw sound, before smoothing.
+      let lowJump = 0;
+      let highJump = 0;
+      if (listening) {
+        for (let i = 0; i < 14; i++) { lowJump += Math.max(0, heard.bands[i] - lowBefore[i]); lowBefore[i] = heard.bands[i]; }
+        for (let i = 0; i < 32; i++) { highJump += Math.max(0, heard.bands[64 + i] - highBefore[i]); highBefore[i] = heard.bands[64 + i]; }
+      }
+      sinceKick += dt;
+      sinceHat += dt;
+      // Never more than about three a second, however fast the track: the whole city answers each one.
+      if (lowJump > lowUsual * 1.9 + 0.3 && sinceKick > 0.34) {
+        sound.beat = 1;
+        sound.kicks++;
+        sound.pulse = Math.min(1, 0.45 + lowJump / (lowUsual * 5 + 1.2));
+        sinceKick = 0;
+      }
+      if (highJump > highUsual * 1.9 + 0.35 && sinceHat > 0.09) {
+        sound.hat = 1;
+        sinceHat = 0;
+      }
+      lowUsual += (lowJump - lowUsual) * Math.min(1, dt * 1.2);
+      highUsual += (highJump - highUsual) * Math.min(1, dt * 1.2);
+      sound.beat = Math.max(0, sound.beat - dt * 3.3);
+      sound.hat = Math.max(0, sound.hat - dt * 6);
+      sound.pulse = Math.max(0, sound.pulse - dt * 1.6);
 
       scene.draw(g, width, height, t, dt, sound, live.current.look, still);
       // Two seconds of mostly slow frames, and the picture is drawn smaller and scaled up.

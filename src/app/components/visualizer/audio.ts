@@ -30,7 +30,8 @@ export function listenTo(element: HTMLMediaElement): boolean {
       context = new Ctor();
       analyser = context.createAnalyser();
       analyser.fftSize = 2048;
-      analyser.smoothingTimeConstant = 0.72;
+      // Low enough that a kick is still a jump when it gets here, and not a swell.
+      analyser.smoothingTimeConstant = 0.5;
       analyser.connect(context.destination);
       freq = new Uint8Array(analyser.frequencyBinCount);
       time = new Uint8Array(analyser.fftSize);
