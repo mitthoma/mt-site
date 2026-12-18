@@ -76,6 +76,24 @@ export const missions: Mission[] = [
       'Jobs and pay (BLS)  unchanged',
     ],
   },
+  {
+    mission: 'MISSION_004',
+    codename: 'Grounded',
+    role: 'Answers questions about these projects using only exact quotes from their own docs, each shown in its source. Declines when the docs do not say.',
+    tech: 'TypeScript, Node.js, PostgreSQL with pgvector, Nuxt, Jest',
+    window: '2026',
+    status: 'operational',
+    href: '/work/grounded',
+    terminal: [
+      '> What does nightshift cost per merged change?',
+      'search    98 passages in 9 documents',
+      'quote     "Cost per merged change: $0.43."',
+      'source    nightshift README, Scoreboard',
+      'check     2 of 2 sentences are exact quotes',
+      '> How many employees does Mitchell have?',
+      'declined  no document mentions "employees"',
+    ],
+  },
 ];
 
 export const operationalMissions = missions.filter((m) => m.status === 'operational');
