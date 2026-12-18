@@ -1,10 +1,10 @@
 /* The frame around the visualizer's canvas: the prompt, the buttons, the
    title and the seek line. The site's own pieces are reused on purpose: the
    prompt from the header, the square-bullet buttons from the nav, Tomorrow
-   for the title. The accent follows the look: amber in haze, red in the
-   machine's view. */
+   for the title. The accent follows the look: cyan at night, amber in haze,
+   red in the machine's view. */
 .root {
-  --accent: #ffb454;
+  --accent: #4fe0ff;
   --ink: #fff;
   --soft: rgba(255, 255, 255, 0.62);
   --edge: rgba(255, 255, 255, 0.34);
@@ -19,9 +19,9 @@
   outline: none;
   animation: arrive 0.7s ease both;
 }
-.machine {
-  --accent: #ff4a34;
-}
+.night { --accent: #4fe0ff; }
+.haze { --accent: #ffb454; }
+.machine { --accent: #ff4a34; }
 @keyframes arrive {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -109,7 +109,7 @@
   transition: background-color 0.2s ease;
 }
 .button:hover { border-color: var(--ink); background: rgba(0, 0, 0, 0.7); }
-.button:hover i, .button[aria-pressed='true'] i { background: var(--accent); }
+.button:hover i, .lookButton i { background: var(--accent); }
 
 .bottom {
   position: absolute;

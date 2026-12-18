@@ -28,6 +28,10 @@ const clock = (seconds: number) => {
   return `${Math.floor(seconds / 60)}:${Math.floor(seconds % 60).toString().padStart(2, '0')}`;
 };
 
+/** The three looks, in the order the button steps through them. */
+const NEXT: Record<Look, Look> = { night: 'haze', haze: 'machine', machine: 'night' };
+const NAMES: Record<Look, string> = { night: 'Night', haze: 'Haze', machine: 'Machine' };
+
 /** How long the controls stay after the last movement, while music is playing. */
 const CONTROLS_LINGER_MS = 2800;
 
@@ -39,7 +43,7 @@ const CONTROLS_LINGER_MS = 2800;
 export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title, artist, trackNumber, trackCount, currentTime, duration, onPlayPause, onNext, onPrevious, onSeek }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [look, setLook] = useState<Look>('haze');
+  const [look, setLook] = useState<Look>('night');
   const [controls, setControls] = useState(true);
   const [canFill, setCanFill] = useState(false);
   // The loop reads these without restarting when they change.
@@ -75,14 +79,18 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
     const scene = new Scene();
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const heard = { bands: new Float32Array(BANDS), wave: new Float32Array(WAVE) };
-    const sound: Sound = { bands: new Float32Array(BANDS), wave: new Float32Array(WAVE), bass: 0, high: 0, level: 0, pulse: 0 };
+    const sound: Sound = { bands: new Float32Array(BANDS), wave: new Float32Array(WAVE), bass: 0, mid: 0, high: 0, level: 0, pulse: 0 };
     let lastBass = 0;
     let width = 0;
     let height = 0;
 
+    // Dropped a step if this machine cannot keep up, so it stays smooth before it stays sharp.
+    let quality = 1;
+    let slow = 0;
+    let counted = 0;
     const fit = () => {
-      // Sharper than this costs more than it shows on a scene made of haze.
-      const scale = Math.min(window.devicePixelRatio || 1, 1.75);
+      // Sharper than this costs more than it shows on a scene made of murk.
+      const scale = Math.min(window.devicePixelRatio || 1, 1.75) * quality;
       width = el.clientWidth;
       height = el.clientHeight;
       el.width = Math.round(width * scale);
@@ -112,13 +120,15 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
         const target = listening ? heard.wave[i] : 0.05 * Math.sin(i * 0.11 + t * 1.3) * Math.sin(i * 0.023 - t * 0.4);
         sound.wave[i] += (target - sound.wave[i]) * (listening ? 1 : Math.min(1, dt * 6));
       }
-      let bass = 0, high = 0, level = 0;
+      let bass = 0, mid = 0, high = 0, level = 0;
       for (let i = 0; i < BANDS; i++) {
         level += sound.bands[i];
         if (i < 12) bass += sound.bands[i];
+        else if (i >= 24 && i < 56) mid += sound.bands[i];
         if (i >= 60) high += sound.bands[i];
       }
       sound.bass = bass / 12;
+      sound.mid = mid / 32;
       sound.high = high / (BANDS - 60);
       sound.level = level / BANDS;
       // A hit is the low end rising faster than it was. The pulse jumps on one and then decays.
@@ -127,6 +137,16 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
       sound.pulse = Math.max(sound.pulse - dt * 2.4, Math.min(1, rise * 7));
 
       scene.draw(g, width, height, t, dt, sound, live.current.look, still);
+      // Two seconds of mostly slow frames, and the picture is drawn smaller and scaled up.
+      counted++;
+      if (dt > 0.03) slow++;
+      if (counted >= 120) {
+        if (slow > 72 && quality > 0.5) {
+          quality = quality > 0.75 ? 0.75 : 0.5;
+          fit();
+        }
+        counted = slow = 0;
+      }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -169,7 +189,7 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
       onPlayPause();
     } else if (event.key === 'ArrowRight' && !(event.target instanceof HTMLInputElement)) onNext();
     else if (event.key === 'ArrowLeft' && !(event.target instanceof HTMLInputElement)) onPrevious();
-    else if (event.key.toLowerCase() === 'm') setLook((l) => (l === 'haze' ? 'machine' : 'haze'));
+    else if (event.key.toLowerCase() === 'm') setLook((l) => NEXT[l]);
     else if (event.key.toLowerCase() === 'f' && canFill) fill();
     else if (event.key === 'Tab') {
       // Keep the Tab key inside the visualizer while it covers the page.
@@ -188,7 +208,7 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
   return (
     <div
       ref={root}
-      className={`${styles.root} ${look === 'machine' ? styles.machine : ''} ${controls ? '' : styles.quiet}`}
+      className={`${styles.root} ${styles[look]} ${controls ? '' : styles.quiet}`}
       role="dialog"
       aria-modal="true"
       aria-label={`Music visualizer, playing ${title}`}
@@ -205,8 +225,8 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
           mitchell@localhost:<span>~/music</span>$ play {slug}
         </p>
         <div className={styles.actions}>
-          <button type="button" className={styles.button} onClick={() => setLook(look === 'haze' ? 'machine' : 'haze')} aria-pressed={look === 'machine'} title="Switch look (M)">
-            <i aria-hidden="true" />{look === 'haze' ? 'Machine view' : 'Haze view'}
+          <button type="button" className={`${styles.button} ${styles.lookButton}`} onClick={() => setLook(NEXT[look])} title="Switch look (M)" aria-label={`Look: ${NAMES[look]}. Switch to ${NAMES[NEXT[look]]}.`}>
+            <i aria-hidden="true" />{NAMES[look]}
           </button>
           {canFill && (
             <button type="button" className={`${styles.button} ${styles.fill}`} onClick={fill} title="Full screen (F)">
