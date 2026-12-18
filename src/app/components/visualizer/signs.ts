@@ -6,7 +6,7 @@
 // real person in any picture. Each advert has four frames, so signs blink,
 // scroll and move the way a street of them does.
 
-import { POSTER, portrait } from './portrait';
+import { POSTER, arm, portrait, projection, type FaceFrame } from './portrait';
 
 export const FRAMES = 4;
 export const TALL = { w: 84, h: 208 };
@@ -20,10 +20,18 @@ export interface Advert {
 export interface Adverts {
   tall: Advert[];
   wide: Advert[];
-  /** The face on the largest screens (see portrait.ts). Index it with `faceFrame`. */
-  poster: HTMLCanvasElement[];
-  /** The same face cropped to her eyes, for the long boards on the walls. */
-  banner: HTMLCanvasElement[];
+  /**
+   * Her (see portrait.ts). Each of these is drawn the first time it is asked
+   * for and kept: all of them at once would stall the first frame.
+   *   face    a frame of her on a screen
+   *   ghost   the same frame as light standing in the air
+   *   banner  a frame cropped to her eyes, for the long boards on the walls
+   *   arm     her forearm and hand, as light
+   */
+  face: (frame: FaceFrame) => HTMLCanvasElement;
+  ghost: (frame: FaceFrame) => HTMLCanvasElement;
+  banner: (frame: FaceFrame) => HTMLCanvasElement;
+  arm: () => HTMLCanvasElement;
 }
 
 type Ink = { a: string; b: string; c: string; white: string; panel: string };
@@ -307,18 +315,29 @@ export function makeAdverts(a: string, b: string, c: string, panel: string): Adv
     g.arc(w - 26, 26, 5, 0, Math.PI * 2);
     g.fill();
   };
-  const poster = ([0, 1, 2, 3] as const).map((frame) => portrait(ink, frame, caption));
-  const banner = poster.map((whole) => {
+  const keep = <K, V>(make: (key: K) => V) => {
+    const made = new Map<K, V>();
+    return (key: K): V => {
+      let value = made.get(key);
+      if (value === undefined) made.set(key, (value = make(key)));
+      return value;
+    };
+  };
+  const face = keep((frame: FaceFrame) => portrait(ink, frame, caption));
+  const ghost = keep((frame: FaceFrame) => projection(ink, frame));
+  const banner = keep((frame: FaceFrame) => {
     const canvas = document.createElement('canvas');
     canvas.width = WIDE.w;
     canvas.height = WIDE.h;
     const g = canvas.getContext('2d') as CanvasRenderingContext2D;
     const tall = (POSTER.w * WIDE.h) / WIDE.w;
-    g.drawImage(whole, 0, 300 - tall * 0.46, POSTER.w, tall, 0, 0, WIDE.w, WIDE.h);
+    // Her eyes are 300 down the portrait, a little higher once the face was made shorter.
+    g.drawImage(face(frame), 0, 304 - tall * 0.46, POSTER.w, tall, 0, 0, WIDE.w, WIDE.h);
     g.strokeStyle = 'rgb(56,134,255)';
     g.lineWidth = 3;
     g.strokeRect(1.5, 1.5, WIDE.w - 3, WIDE.h - 3);
     return canvas;
   });
-  return { tall: render(TALL_DRAW, TALL, ink), wide: render(WIDE_DRAW, WIDE, ink), poster, banner };
+  const hand = keep(() => arm(ink));
+  return { tall: render(TALL_DRAW, TALL, ink), wide: render(WIDE_DRAW, WIDE, ink), face, ghost, banner, arm: () => hand(0) };
 }
