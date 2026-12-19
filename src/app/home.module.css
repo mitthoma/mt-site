@@ -37,25 +37,7 @@
   max-width: 40rem;
 }
 
-.heroKicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-}
-
-.heroDot {
-  width: 6px;
-  height: 6px;
-  background: var(--amber);
-  box-shadow: 0 0 10px rgba(255, 209, 102, 0.6);
-}
-
 .heroName {
-  margin-top: 1.1rem;
   font-size: clamp(2.9rem, 7.2vw, 5.4rem);
   font-weight: 500;
   line-height: 0.98;

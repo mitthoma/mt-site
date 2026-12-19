@@ -6,7 +6,7 @@ function Copyright() {
   return (
     <footer className={styles.footer}>
       <div className={styles.footerInner}>
-        <p>© {new Date().getFullYear()} Mitchell Thomas · Nashville, TN</p>
+        <p>© {new Date().getFullYear()} Mitchell Thomas</p>
         <nav className={styles.footerLinks} aria-label="Footer">
           <Link href="/work">Work</Link>
           <Link href="/now">Now</Link>

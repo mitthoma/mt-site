@@ -30,7 +30,7 @@ export default function Image() {
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 28, color: '#9ca3af' }}>
           <span>mitchell-codes.com</span>
-          <span>Nashville, TN · Remote</span>
+          <span>Remote</span>
         </div>
       </div>
     ),

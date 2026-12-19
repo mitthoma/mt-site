@@ -47,7 +47,7 @@ const displayFont = localFont({
 const SITE_URL = "https://mitchell-codes.com";
 const TITLE = "Mitchell Thomas — Senior Full-Stack & AI Engineer";
 const DESCRIPTION =
-  "Senior full-stack and AI engineer in Nashville. I run coding agents on real projects, review what they produce and publish the numbers. Node and TypeScript first.";
+  "Senior full-stack and AI engineer. I run coding agents on real projects, review what they produce and publish the numbers. Node and TypeScript first.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -73,7 +73,6 @@ export const metadata: Metadata = {
     "Nuxt",
     "TypeScript",
     "PostgreSQL",
-    "Nashville",
   ],
   alternates: { canonical: "/" },
   openGraph: {
@@ -153,7 +152,6 @@ export default function RootLayout({
               url: SITE_URL,
               jobTitle: "Senior Full-Stack & AI Engineer",
               description: DESCRIPTION,
-              address: { "@type": "PostalAddress", addressLocality: "Nashville", addressRegion: "TN", addressCountry: "US" },
               alumniOf: { "@type": "CollegeOrUniversity", name: "Indiana University Bloomington" },
               sameAs: [
                 "https://github.com/mitthoma",
