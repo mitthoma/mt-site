@@ -12,11 +12,11 @@
 import { INK, RGB, clamp, mix, mono, place, random, rgba, turn, type Moment, type Piece, type V3 } from '../kit';
 
 const LAYERS = 6;
-const SIDE = 15; // nodes along each side of a sheet
-const GAP = 0.34; // between sheets
+const SIDE = 11; // nodes along each side of a sheet
+const GAP = 0.36; // between sheets
 const CLIMB = 0.11; // seconds from one sheet to the next
 const RING_SPEED = 1.1; // grid units a second
-const RING_LIFE = 1.6;
+const RING_LIFE = 1.8;
 
 interface Column { x: number; z: number; born: number; }
 
@@ -44,7 +44,7 @@ export function neocortex(): Piece {
 
       // A column fires at the start of each rise, and keeps firing while the song is full.
       const rising = m.rise > 0.22;
-      if (!still && m.playing && ((rising && !wasRising) || (m.mid > 0.7 && since > 0.9 - m.mid * 0.5))) {
+      if (!still && m.playing && ((rising && !wasRising) || (m.mid > 0.45 && since > 1.5 - m.mid))) {
         columns.push({ x: rand() * 1.6 - 0.8, z: rand() * 1.6 - 0.8, born: clock });
         since = 0;
       }
@@ -60,7 +60,7 @@ export function neocortex(): Piece {
       while (columns.length && clock - columns[0].born > CLIMB * LAYERS + RING_LIFE) columns.shift();
 
       const yaw = 0.7 + t * 0.035;
-      const pitch = 0.6; // looking down onto the sheets
+      const pitch = 0.5; // looking down onto the sheets
       const unit = Math.min(W, H) * 0.27;
       const cx = W / 2, cy = H * 0.47;
       const swell = 0.3 + m.low * 1.4;
@@ -77,7 +77,7 @@ export function neocortex(): Piece {
               if (age < 0 || age > RING_LIFE) continue;
               const ring = age * RING_SPEED;
               const d = Math.hypot(p[0] - c.x, p[2] - c.z);
-              lit += Math.exp(-((d - ring) ** 2) / 0.012) * (1 - age / RING_LIFE);
+              lit += Math.exp(-((d - ring) ** 2) / 0.03) * (1 - age / RING_LIFE);
             }
             const s = place(turn(p, yaw, pitch), cx, cy, unit, 7);
             pts.push({ x: s.x, y: s.y, k: s.k, lit: clamp(lit) });
@@ -85,7 +85,7 @@ export function neocortex(): Piece {
         }
         // The sheet's grid lines, faint.
         g.lineWidth = 1;
-        g.strokeStyle = rgba(RGB.text, 0.05 + layer * 0.012);
+        g.strokeStyle = rgba(RGB.text, 0.03 + layer * 0.008);
         g.beginPath();
         for (let i = 0; i < SIDE; i++) {
           for (let j = 0; j < SIDE; j++) {
@@ -98,7 +98,7 @@ export function neocortex(): Piece {
         // The sheet's outline, heavier.
         const corner = (i: number, j: number) => pts[i * SIDE + j];
         const ring = [corner(0, 0), corner(SIDE - 1, 0), corner(SIDE - 1, SIDE - 1), corner(0, SIDE - 1)];
-        g.strokeStyle = rgba(RGB.text, 0.18 + layer * 0.03);
+        g.strokeStyle = rgba(RGB.text, 0.22 + layer * 0.04);
         g.beginPath();
         ring.forEach((p, n) => (n ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
         g.closePath();
@@ -106,8 +106,27 @@ export function neocortex(): Piece {
         // Nodes.
         for (const p of pts) {
           const s = 1.2 + p.k * 0.9 + p.lit * 2.2;
-          g.fillStyle = p.lit > 0.05 ? rgba(mix(RGB.text, RGB.amber, p.lit), 0.35 + p.lit * 0.65) : rgba(RGB.text, 0.22);
+          g.fillStyle = p.lit > 0.05 ? rgba(mix(RGB.text, RGB.amber, p.lit), 0.35 + p.lit * 0.65) : rgba(RGB.text, 0.16);
           g.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+        }
+        // The rings themselves, drawn on the sheet as they spread.
+        g.lineWidth = 1.2;
+        for (const c of columns) {
+          const age = clock - c.born - layer * CLIMB;
+          if (age < 0 || age > RING_LIFE) continue;
+          const radius = age * RING_SPEED;
+          g.strokeStyle = rgba(RGB.amber, 0.75 * (1 - age / RING_LIFE));
+          g.beginPath();
+          for (let k = 0; k <= 64; k++) {
+            const a = (k / 64) * Math.PI * 2;
+            // Only the part of the ring that is still on the sheet.
+            const x = clamp(c.x + Math.cos(a) * radius, -1, 1);
+            const z = clamp(c.z + Math.sin(a) * radius, -1, 1);
+            const y = (layer - (LAYERS - 1) / 2) * GAP;
+            const o = place(turn([x, y, z], yaw, pitch), cx, cy, unit, 7);
+            if (k) g.lineTo(o.x, o.y); else g.moveTo(o.x, o.y);
+          }
+          g.stroke();
         }
         // Small label of the layer, as roman numerals down the left edge of each sheet.
         const label = corner(0, SIDE - 1);
@@ -125,8 +144,8 @@ export function neocortex(): Piece {
         const bottom = place(turn([c.x, -((LAYERS - 1) / 2) * GAP, c.z], yaw, pitch), cx, cy, unit, 7);
         const topY = -((LAYERS - 1) / 2) * GAP + reached * (LAYERS - 1) * GAP;
         const top = place(turn([c.x, topY, c.z], yaw, pitch), cx, cy, unit, 7);
-        g.strokeStyle = rgba(RGB.mint, 0.85 * fade);
-        g.lineWidth = 2;
+        g.strokeStyle = rgba(RGB.mint, 0.9 * fade);
+        g.lineWidth = 2.5;
         g.beginPath();
         g.moveTo(bottom.x, bottom.y);
         g.lineTo(top.x, top.y);
