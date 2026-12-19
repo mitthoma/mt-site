@@ -96,13 +96,18 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
   },
+  // The cube from the hero with its top cell lit. /favicon.ico (src/app) is
+  // linked by Next on its own; the SVG is what current browsers pick for the
+  // tab. Sources and how each size was made: design/favicon/README.md.
   icons: {
     icon: [
-      { url: '/images/favicon.ico' },
-      { url: '/images/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/images/icon.svg', type: 'image/svg+xml', sizes: 'any' },
       { url: '/images/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/images/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
     ],
+    apple: [{ url: '/images/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
+  manifest: '/images/site.webmanifest',
 };
 
 export const viewport: Viewport = {
