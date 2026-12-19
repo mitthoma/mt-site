@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { BANDS, REACTS_TO_MUSIC, WAVE, listenTo, read, wake } from './audio';
-import { Scene, type Look, type Sound } from './scene';
+import { PhotoRenderer, loadScenes, type Look, type PhotoScene } from './photo';
 import styles from './Visualizer.module.css';
 
 interface Props {
@@ -36,8 +36,8 @@ const NAMES: Record<Look, string> = { night: 'Night', haze: 'Haze', machine: 'Ma
 const CONTROLS_LINGER_MS = 2800;
 
 /**
- * A full-screen scene drawn from whatever the site's player is playing.
- * `scene.ts` says what is in the picture. This file is the frame around it:
+ * A full-screen flight into photographs, opened from the site's music player.
+ * `photo.ts` says what is in the picture. This file is the frame around it:
  * the listening, the loop, the controls and the keys.
  */
 export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title, artist, trackNumber, trackCount, currentTime, duration, onPlayPause, onNext, onPrevious, onSeek }: Props) {
@@ -46,6 +46,10 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
   const [look, setLook] = useState<Look>('night');
   const [controls, setControls] = useState(true);
   const [canFill, setCanFill] = useState(false);
+  const [scenes, setScenes] = useState<PhotoScene[] | null>(null);
+  /** True where WebGL2 is missing or was lost: the first photo is shown still instead. */
+  const [flat, setFlat] = useState(false);
+  const renderer = useRef<PhotoRenderer | null>(null);
   // The loop reads these without restarting when they change.
   const live = useRef({ look, isPlaying });
   live.current = { look, isPlaying };
@@ -70,38 +74,44 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
     };
   }, [isOpen]);
 
+  // Which photos there are. Fetched when the visualizer is first opened, like the code that draws them.
+  useEffect(() => {
+    if (!isOpen || scenes) return;
+    let gone = false;
+    loadScenes().then((list) => { if (!gone) setScenes(list); }).catch(() => { if (!gone) setScenes([]); });
+    return () => { gone = true; };
+  }, [isOpen, scenes]);
+
   // The drawing loop.
   useEffect(() => {
-    if (!isOpen || !canvas.current) return;
+    if (!isOpen || !scenes || scenes.length === 0 || flat || !canvas.current) return;
     const el = canvas.current;
-    const g = el.getContext('2d');
-    if (!g) return;
-    const scene = new Scene();
+    let r: PhotoRenderer;
+    try {
+      r = new PhotoRenderer(el);
+    } catch {
+      // No WebGL2 here: the photo is shown as it is, still.
+      setFlat(true);
+      return;
+    }
+    renderer.current = r;
+    let alive = true;
+    r.start(scenes).catch(() => { if (alive) setFlat(true); });
+    const onLost = (event: Event) => { event.preventDefault(); setFlat(true); };
+    el.addEventListener('webglcontextlost', onLost);
+
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const heard = { bands: new Float32Array(BANDS), wave: new Float32Array(WAVE) };
-    const sound: Sound = { bands: new Float32Array(BANDS), wave: new Float32Array(WAVE), bass: 0, mid: 0, high: 0, level: 0, pulse: 0, beat: 0, hat: 0, kicks: 0 };
-    // For finding the hits: what each end of the sound was a frame ago, and how much it usually moves.
-    const lowBefore = new Float32Array(14);
-    const highBefore = new Float32Array(32);
-    let lowUsual = 0.4;
-    let highUsual = 0.4;
-    let sinceKick = 1;
-    let sinceHat = 1;
-    let width = 0;
-    let height = 0;
+    const bands = new Float32Array(BANDS);
+    const wave = new Float32Array(WAVE);
+    let level = 0;
 
     // Dropped a step if this machine cannot keep up, so it stays smooth before it stays sharp.
     let quality = 1;
     let slow = 0;
     let counted = 0;
     const fit = () => {
-      // Sharper than this costs more than it shows on a scene made of murk.
-      const scale = Math.min(window.devicePixelRatio || 1, 1.75) * quality;
-      width = el.clientWidth;
-      height = el.clientHeight;
-      el.width = Math.round(width * scale);
-      el.height = Math.round(height * scale);
-      g.setTransform(scale, 0, 0, scale, 0, 0);
+      const scale = Math.min(window.devicePixelRatio || 1, 1.5) * quality;
+      r.resize(Math.round(el.clientWidth * scale), Math.round(el.clientHeight * scale));
     };
     fit();
     const watcher = new ResizeObserver(fit);
@@ -115,58 +125,14 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
       before = now;
       // The browser's frame time can be a moment earlier than the time the loop was started at.
       const t = Math.max(0, (now - start) / 1000);
-      const listening = REACTS_TO_MUSIC && live.current.isPlaying && read(heard.bands, heard.wave);
-      for (let i = 0; i < BANDS; i++) {
-        // With nothing playing the city still breathes, slowly, so the screen is never dead.
-        // With nothing to follow, the city keeps one steady level: lit, and drifting a little so it is not frozen.
-        const idle = 0.4 + 0.13 * Math.sin(t * 0.5 + i * 0.37) * Math.sin(t * 0.19 + i * 0.11);
-        const target = listening ? heard.bands[i] : idle;
-        const rate = target > sound.bands[i] ? (still ? 4 : 22) : (still ? 1.5 : 5);
-        sound.bands[i] += (target - sound.bands[i]) * Math.min(1, dt * rate);
+      // Off unless REACTS_TO_MUSIC is switched on in audio.ts: then the picture brightens a little with the sound.
+      let target = 0;
+      if (REACTS_TO_MUSIC && live.current.isPlaying && read(bands, wave)) {
+        for (let i = 0; i < BANDS; i++) target += bands[i];
+        target /= BANDS;
       }
-      for (let i = 0; i < WAVE; i++) {
-        const target = listening ? heard.wave[i] : 0.05 * Math.sin(i * 0.11 + t * 1.3) * Math.sin(i * 0.023 - t * 0.4);
-        sound.wave[i] += (target - sound.wave[i]) * (listening ? 1 : Math.min(1, dt * 6));
-      }
-      let bass = 0, mid = 0, high = 0, level = 0;
-      for (let i = 0; i < BANDS; i++) {
-        level += sound.bands[i];
-        if (i < 12) bass += sound.bands[i];
-        else if (i >= 24 && i < 56) mid += sound.bands[i];
-        if (i >= 60) high += sound.bands[i];
-      }
-      sound.bass = bass / 12;
-      sound.mid = mid / 32;
-      sound.high = high / (BANDS - 60);
-      sound.level = level / BANDS;
-      // A kick is the low end jumping by much more than it usually does from one frame to the next.
-      // A hat or a snare is the same thing at the top. Both are found in the raw sound, before smoothing.
-      let lowJump = 0;
-      let highJump = 0;
-      if (listening) {
-        for (let i = 0; i < 14; i++) { lowJump += Math.max(0, heard.bands[i] - lowBefore[i]); lowBefore[i] = heard.bands[i]; }
-        for (let i = 0; i < 32; i++) { highJump += Math.max(0, heard.bands[64 + i] - highBefore[i]); highBefore[i] = heard.bands[64 + i]; }
-      }
-      sinceKick += dt;
-      sinceHat += dt;
-      // Never more than about three a second, however fast the track: the whole city answers each one.
-      if (lowJump > lowUsual * 1.9 + 0.3 && sinceKick > 0.34) {
-        sound.beat = 1;
-        sound.kicks++;
-        sound.pulse = Math.min(1, 0.45 + lowJump / (lowUsual * 5 + 1.2));
-        sinceKick = 0;
-      }
-      if (highJump > highUsual * 1.9 + 0.35 && sinceHat > 0.09) {
-        sound.hat = 1;
-        sinceHat = 0;
-      }
-      lowUsual += (lowJump - lowUsual) * Math.min(1, dt * 1.2);
-      highUsual += (highJump - highUsual) * Math.min(1, dt * 1.2);
-      sound.beat = Math.max(0, sound.beat - dt * 3.3);
-      sound.hat = Math.max(0, sound.hat - dt * 6);
-      sound.pulse = Math.max(0, sound.pulse - dt * 1.6);
-
-      scene.draw(g, width, height, t, dt, sound, live.current.look, still);
+      level += (target - level) * Math.min(1, dt * 8);
+      r.draw(t, dt, live.current.look, still, level);
       // Two seconds of mostly slow frames, and the picture is drawn smaller and scaled up.
       counted++;
       if (dt > 0.03) slow++;
@@ -181,10 +147,22 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
     };
     frame = requestAnimationFrame(tick);
     return () => {
+      alive = false;
       cancelAnimationFrame(frame);
       watcher.disconnect();
+      el.removeEventListener('webglcontextlost', onLost);
+      r.dispose();
+      renderer.current = null;
     };
-  }, [isOpen]);
+  }, [isOpen, scenes, flat]);
+
+  // A new track flies on to the next photo.
+  const shownTrack = useRef(trackNumber);
+  useEffect(() => {
+    if (trackNumber === shownTrack.current) return;
+    shownTrack.current = trackNumber;
+    renderer.current?.next();
+  }, [trackNumber]);
 
   // Controls fade while music plays and nothing is touched. Any movement, key or focus brings them back.
   const hideTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -220,6 +198,7 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
     } else if (event.key === 'ArrowRight' && !(event.target instanceof HTMLInputElement)) onNext();
     else if (event.key === 'ArrowLeft' && !(event.target instanceof HTMLInputElement)) onPrevious();
     else if (event.key.toLowerCase() === 'm') setLook((l) => NEXT[l]);
+    else if (event.key.toLowerCase() === 'n') renderer.current?.next();
     else if (event.key.toLowerCase() === 'f' && canFill) fill();
     else if (event.key === 'Tab') {
       // Keep the Tab key inside the visualizer while it covers the page.
@@ -247,7 +226,10 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
       onPointerMove={stir}
       onPointerDown={stir}
     >
-      <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
+      {flat
+        // eslint-disable-next-line @next/next/no-img-element
+        ? scenes?.[0] && <img src={scenes[0].image} alt="" className={styles.still} />
+        : <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />}
       <div className={styles.lines} aria-hidden="true" />
 
       <div className={`${styles.top} ${styles.fades}`}>
@@ -258,6 +240,11 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
           <button type="button" className={`${styles.button} ${styles.lookButton}`} onClick={() => setLook(NEXT[look])} title="Switch look (M)" aria-label={`Look: ${NAMES[look]}. Switch to ${NAMES[NEXT[look]]}.`}>
             <i aria-hidden="true" />{NAMES[look]}
           </button>
+          {!flat && scenes && scenes.length > 1 && (
+            <button type="button" className={styles.button} onClick={() => renderer.current?.next()} title="Next photo (N)">
+              <i aria-hidden="true" />Next photo
+            </button>
+          )}
           {canFill && (
             <button type="button" className={`${styles.button} ${styles.fill}`} onClick={fill} title="Full screen (F)">
               <i aria-hidden="true" />Full screen

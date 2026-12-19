@@ -1,0 +1,20 @@
+{
+  "scenes": [
+    {
+      "id": "street",
+      "image": "/visualizer/street.webp",
+      "depth": "/visualizer/street-depth.png",
+      "width": 1152,
+      "height": 767,
+      "credit": "Stand-in photo, CC0, Nicolai Berntsen via Unsplash"
+    },
+    {
+      "id": "forest",
+      "image": "/visualizer/forest.webp",
+      "depth": "/visualizer/forest-depth.png",
+      "width": 1152,
+      "height": 864,
+      "credit": "Stand-in photo, CC0, Bara Cross via Unsplash"
+    }
+  ]
+}
