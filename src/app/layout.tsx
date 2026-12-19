@@ -39,6 +39,19 @@ const mono = localFont({
   fallback: ['ui-monospace', 'SF Mono', 'Menlo', 'monospace'],
 });
 
+// The name in the hero only. Space Grotesk Medium (OFL, license beside the
+// file), self-hosted like the mono for the same reason. Preloaded: it is the
+// largest text above the fold.
+const nameFont = localFont({
+  src: [
+    { path: "./fonts/space-grotesk-latin-500-normal.woff2", weight: "500", style: "normal" },
+  ],
+  variable: '--font-name',
+  display: 'swap',
+  preload: true,
+  fallback: ['ui-sans-serif', 'system-ui', 'sans-serif'],
+});
+
 const SITE_URL = "https://mitchell-codes.com";
 const TITLE = "Mitchell Thomas — Senior Full-Stack & AI Engineer";
 const DESCRIPTION =
@@ -115,7 +128,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${tomorrow.variable} ${mono.variable}`}>
+    <html lang="en" className={`${inter.variable} ${tomorrow.variable} ${mono.variable} ${nameFont.variable}`}>
       <head>
         {/* Google Analytics */}
         <Script

@@ -54,12 +54,15 @@
   box-shadow: 0 0 10px rgba(255, 209, 102, 0.6);
 }
 
+/* Space Grotesk Medium. !important because globals.css forces every h1 to
+   the display face with !important; the class wins on specificity. */
 .heroName {
   margin-top: 1.1rem;
+  font-family: var(--font-name), ui-sans-serif, system-ui, sans-serif !important;
   font-size: clamp(2.9rem, 7.2vw, 5.4rem);
-  font-weight: 700;
+  font-weight: 500;
   line-height: 0.98;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   color: #fff;
   text-wrap: balance;
 }
