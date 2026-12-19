@@ -86,8 +86,8 @@ export function terminal(): Piece {
       // The cube, rasterised into cells.
       const yaw = 0.62 + t * 0.16;
       const pitch = -0.38 + Math.sin(t * 0.11) * 0.06;
-      const unit = Math.min(W, H) * 0.2 * (1 + m.low * 0.06);
-      const cx = W / 2, cy = H * 0.4;
+      const unit = Math.min(W, H) * 0.18 * (1 + m.low * 0.06);
+      const cx = W / 2, cy = H * 0.38;
       const at = points.map((p) => place(turn(p, yaw, pitch), cx, cy, unit, 6));
       if (!still) pathClock += dt * (0.8 + m.mid * 0.8);
       const steps = still ? path.length - 1 : Math.floor(pathClock / STEP_S);

@@ -117,14 +117,16 @@ export function neocortex(): Piece {
           const radius = age * RING_SPEED;
           g.strokeStyle = rgba(RGB.amber, 0.75 * (1 - age / RING_LIFE));
           g.beginPath();
+          let on = false;
           for (let k = 0; k <= 64; k++) {
             const a = (k / 64) * Math.PI * 2;
+            const x = c.x + Math.cos(a) * radius;
+            const z = c.z + Math.sin(a) * radius;
             // Only the part of the ring that is still on the sheet.
-            const x = clamp(c.x + Math.cos(a) * radius, -1, 1);
-            const z = clamp(c.z + Math.sin(a) * radius, -1, 1);
-            const y = (layer - (LAYERS - 1) / 2) * GAP;
-            const o = place(turn([x, y, z], yaw, pitch), cx, cy, unit, 7);
-            if (k) g.lineTo(o.x, o.y); else g.moveTo(o.x, o.y);
+            if (Math.abs(x) > 1 || Math.abs(z) > 1) { on = false; continue; }
+            const o = place(turn([x, (layer - (LAYERS - 1) / 2) * GAP, z], yaw, pitch), cx, cy, unit, 7);
+            if (on) g.lineTo(o.x, o.y); else g.moveTo(o.x, o.y);
+            on = true;
           }
           g.stroke();
         }
