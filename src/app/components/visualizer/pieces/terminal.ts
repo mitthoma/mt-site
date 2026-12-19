@@ -188,7 +188,9 @@ export function terminal(): Piece {
         depth[k] = q[2];
         const f = turn(n, headYaw, pitch);
         const light = Math.max(0, f[0] * LIGHT[0] + f[1] * LIGHT[1] + f[2] * LIGHT[2]);
-        shade[k] = 0.05 + light * 0.5;
+        // A rim where the surface turns away, so the outline reads even on the dark side.
+        const rim = (1 - Math.abs(f[2])) ** 3;
+        shade[k] = 0.06 + light * 0.6 + rim * 0.3;
       }
       for (let k = 0; k < shade.length; k++) {
         if (shade[k] > level[k]) { level[k] = shade[k]; tone[k] = 2; }
