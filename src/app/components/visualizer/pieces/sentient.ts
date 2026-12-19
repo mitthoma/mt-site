@@ -23,7 +23,7 @@ export function sentient(): Piece {
     // Anywhere inside the cube, a little thinner toward its corners.
     const p: V3 = [rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1];
     if (Math.hypot(p[0], p[1], p[2]) > 1.35 || Math.hypot(p[0], p[1], p[2]) < 0.06) continue;
-    nodes.push([p[0] * 0.86, p[1] * 0.86, p[2] * 0.86]);
+    nodes.push([p[0] * 0.92, p[1] * 0.92, p[2] * 0.92]);
   }
   // Each node joins its nearest few. A link wakes when the song has come far enough out from the middle.
   const links: { a: number; b: number; wake: number }[] = [];
@@ -68,12 +68,12 @@ export function sentient(): Piece {
       const signalColour = mix(RGB.amber, RGB.mint, cool);
       const yaw = 0.62 + t * 0.07;
       const pitch = -0.38 + Math.sin(t * 0.05) * 0.08;
-      const unit = Math.min(W, H) * 0.25 * (1 + m.low * 0.04);
+      const unit = Math.min(W, H) * 0.21 * (1 + m.low * 0.04);
       const cx = W / 2, cy = H * 0.45;
-      const at = nodes.map((p) => place(turn(p, yaw, pitch), cx, cy, unit));
+      const at = nodes.map((p) => place(turn(p, yaw, pitch), cx, cy, unit, 9));
 
       // The outline of the cube, as on the home page.
-      const box = corners.map((p) => place(turn(p, yaw, pitch), cx, cy, unit));
+      const box = corners.map((p) => place(turn(p, yaw, pitch), cx, cy, unit, 9));
       g.lineWidth = 1;
       g.strokeStyle = rgba(RGB.text, 0.22);
       g.beginPath();
@@ -147,8 +147,9 @@ export function sentient(): Piece {
         const lit = flash[i];
         const s = 1.6 + p.k * 1.4;
         if (lit > 0.02) {
-          g.fillStyle = rgba(signalColour, 0.14 * lit);
-          g.fillRect(p.x - s * 3.2, p.y - s * 3.2, s * 6.4, s * 6.4);
+          g.strokeStyle = rgba(signalColour, 0.5 * lit);
+          g.lineWidth = 1;
+          g.strokeRect(p.x - s * 2.2, p.y - s * 2.2, s * 4.4, s * 4.4);
           g.fillStyle = rgba(mix(RGB.text, signalColour, lit), 0.6 + 0.4 * lit);
         } else {
           g.fillStyle = rgba(RGB.text, clamp(0.25 + (p.z + 1) * 0.25));
