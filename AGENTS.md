@@ -29,7 +29,8 @@ Positioning line used everywhere: **Senior Full-Stack & AI Engineer — agentic 
 
 ## Design rules
 
-- Dark, plain and matter-of-fact. The terminal touches stay small: the prompt in the header, the typed terminals on the project cards, the music player. Two moving objects stay, because the owner wants them: the cube in the hero and the wireframe globe in About. Neither carries readouts.
+- Dark, plain and matter-of-fact. The terminal touches stay small: the prompt in the header, the typed terminals on the project cards, the music player. Two moving objects stay, because the owner wants them: the lattice cube in the hero (`LatticeCube.tsx`) and the wireframe globe in About. Neither carries readouts. The faint cross-mark field behind every page (`Field.tsx`) stays too; it only brightens around the pointer.
+- Color is amber (`--amber`) for what is current or lit and phosphor green (`--mint`) for terminal output. Tokens live at the top of `globals.css`; use them rather than new hex values.
 - No space or mission wording (missions, fleet, flight data, launch, telemetry), no HUD readouts, and no numbered labels on things that are not a sequence. Say what the thing is.
 - Modern means fewer gimmicks per viewport, fast first paint, and content that proves the headline. Prefer removing a flourish over adding one.
 - The music visualizer (`src/app/components/visualizer/`) is the one place that is allowed to be a spectacle. It is opened on purpose from the music player, covers the page, and its drawing code is not fetched until then. Its rules are in the comments at the top of `scene.ts`. Do not simplify it away, and do not let its look leak onto the page.
