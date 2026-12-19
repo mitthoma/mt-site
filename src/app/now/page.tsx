@@ -32,7 +32,7 @@ export default async function NowPage() {
 
   return (
     <div className={styles.shell}>
-      <main className={styles.container}>
+      <main id="content" className={styles.container}>
         <p className={styles.prompt}>mitchell@localhost:~$ cat ./now.mdx</p>
         <nav className={styles.nav} aria-label="Now">
           <Link href="/">← Home</Link>

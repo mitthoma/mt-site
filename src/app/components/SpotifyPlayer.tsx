@@ -7,6 +7,7 @@ import { listenTo } from './visualizer/audio';
 // The scene is only fetched the first time someone opens it.
 const Visualizer = dynamic(() => import('./visualizer/Visualizer'), { ssr: false });
 import { AnimatedBorderButton } from './AnimatedBorder';
+import styles from './SpotifyPlayer.module.css';
 
 interface Track {
   title: string;
@@ -104,61 +105,88 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (audioRef.current && duration) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const percentage = x / rect.width;
-      const newTime = percentage * duration;
+      const newTime = Number(e.target.value);
       audioRef.current.currentTime = newTime;
       setCurrentTime(newTime);
     }
   };
 
+  const progress = duration ? Math.min(100, (currentTime / duration) * 100) : 0;
+
   return (
     <>
       <audio ref={audioRef} src={currentTrack.src} key={currentTrackIndex} />
-      <div className="fixed bottom-4 right-4 md:bottom-4 md:right-4" style={{
-        zIndex: 9998,
-        transition: 'all 0.3s ease'
-      }}>
+      <div className={styles.dock}>
         {isExpanded ? (
-          // Expanded Player with controls
-          <div className="w-[calc(100vw-2rem)] md:w-[280px]" style={{
-            background: 'rgba(0, 0, 0, 0.95)',
-            backdropFilter: 'blur(10px)',
-            border: '1px solid #ffffff',
-            borderRadius: 0,
-            padding: '1rem',
-            boxShadow: '0 0 2px rgba(255, 255, 255, 0.3)',
-            maxWidth: '400px'
-          }}>
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '1rem'
-            }}>
-              <span style={{ color: '#ffffff', fontSize: '0.9rem', fontWeight: '600' }}>
-                Tracks ({playlist.length} tracks)
+          <div className={styles.panel} role="region" aria-label="Music player">
+            <div className={styles.head}>
+              <span className={styles.headTitle}>
+                <i className={`${styles.headLed} ${isPlaying ? styles.headLedOn : ''}`} aria-hidden="true" />
+                Produced by me
+                <span className={styles.headCount}>{playlist.length} tracks</span>
               </span>
               <button
+                type="button"
+                aria-label="Close the music player"
+                className={styles.close}
                 onClick={() => {
                   setIsExpanded(false);
                   if (onClose) onClose();
                 }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#ffffff',
-                  cursor: 'pointer',
-                  fontSize: '1.5rem',
-                  padding: 0,
-                  lineHeight: 1
-                }}
               >
-                ×
+                <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.3" /></svg>
               </button>
+            </div>
+
+            <div className={styles.now}>
+              <div className={styles.nowTitle}>{currentTrack.title}</div>
+              <div className={styles.nowArtist}>{currentTrack.artist}</div>
+              <div className={styles.bars} data-playing={isPlaying || undefined} aria-hidden="true">
+                <i /><i /><i /><i /><i />
+              </div>
+            </div>
+
+            <div className={styles.controls}>
+              <button type="button" onClick={previousTrack} className={styles.ctl} aria-label="Previous track">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 2v12" stroke="currentColor" strokeWidth="1.5" /><path d="M14 2.5v11L5 8z" fill="currentColor" /></svg>
+              </button>
+              <button
+                type="button"
+                onClick={handlePlayPause}
+                className={`${styles.ctl} ${styles.play} ${isPlaying ? styles.playOn : ''}`}
+                aria-label={isPlaying ? 'Pause' : 'Play'}
+              >
+                {isPlaying ? (
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z" fill="currentColor" /></svg>
+                ) : (
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2l10 6-10 6z" fill="currentColor" /></svg>
+                )}
+              </button>
+              <button type="button" onClick={nextTrack} className={styles.ctl} aria-label="Next track">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 2v12" stroke="currentColor" strokeWidth="1.5" /><path d="M2 2.5v11L11 8z" fill="currentColor" /></svg>
+              </button>
+            </div>
+
+            <div className={styles.seekRow}>
+              <input
+                type="range"
+                className={styles.seek}
+                min={0}
+                max={duration || 0}
+                step={0.1}
+                value={Math.min(currentTime, duration || 0)}
+                onChange={handleSeek}
+                disabled={!duration}
+                aria-label="Position in track"
+                aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
+                style={{ ['--p' as string]: `${progress}%` }}
+              />
+              <div className={styles.times}>
+                <span>{formatTime(currentTime)}</span>
+                <span>{formatTime(duration)}</span>
+              </div>
             </div>
 
             {/* Opens the full-screen visualizer, which draws from whatever is playing. */}
@@ -169,27 +197,7 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
                 if (audioRef.current) listenTo(audioRef.current);
                 setIsVisualizerOpen(true);
               }}
-              className="visualizer-open"
-              style={{
-                width: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '0.7rem 0.75rem',
-                background: 'transparent',
-                border: '1px solid #ffffff',
-                borderRadius: 0,
-                color: '#ffffff',
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                letterSpacing: '0.14em',
-                textTransform: 'uppercase',
-                cursor: 'pointer',
-                marginBottom: '1rem',
-                transition: 'background-color 0.2s ease, color 0.2s ease',
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = '#ffffff'; e.currentTarget.style.color = '#000000'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#ffffff'; }}
+              className={`visualizer-open ${styles.visualizer}`}
             >
               <span>Open visualizer</span>
               {/* Five bars, the same idea as the scene it opens. */}
@@ -198,152 +206,28 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
               </svg>
             </button>
 
-            {/* Current Track Info */}
-            <div style={{
-              background: 'rgba(255, 255, 255, 0.1)',
-              border: '1px solid #ffffff',
-              borderRadius: 0,
-              padding: '0.75rem',
-              marginBottom: '1rem'
-            }}>
-              <div style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#fff', marginBottom: '0.25rem' }}>
-                {currentTrack.title}
-              </div>
-              <div style={{ fontSize: '0.8rem', color: '#a0a0a0' }}>
-                {currentTrack.artist}
-              </div>
-            </div>
-
-            {/* Playback Controls */}
-            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-              <button
-                onClick={previousTrack}
-                style={{
-                  flex: 1,
-                  padding: '0.75rem',
-                  background: 'rgba(255, 255, 255, 0.2)',
-                  border: '1px solid #ffffff',
-                  borderRadius: 0,
-                  color: '#ffffff',
-                  fontSize: '1rem',
-                  cursor: 'pointer',
-                  transition: 'all 0.3s ease'
-                }}
-              >
-                ⏮
-              </button>
-              <button
-                onClick={handlePlayPause}
-                style={{
-                  flex: 2,
-                  padding: '0.75rem',
-                  background: isPlaying ? '#ffffff' : 'rgba(255, 255, 255, 0.2)',
-                  border: '1px solid #ffffff',
-                  borderRadius: 0,
-                  color: isPlaying ? '#000' : '#ffffff',
-                  fontSize: '1rem',
-                  fontWeight: 'bold',
-                  cursor: 'pointer',
-                  transition: 'all 0.3s ease'
-                }}
-              >
-                {isPlaying ? '⏸' : '▶'}
-              </button>
-              <button
-                onClick={nextTrack}
-                style={{
-                  flex: 1,
-                  padding: '0.75rem',
-                  background: 'rgba(255, 255, 255, 0.2)',
-                  border: '1px solid #ffffff',
-                  borderRadius: 0,
-                  color: '#ffffff',
-                  fontSize: '1rem',
-                  cursor: 'pointer',
-                  transition: 'all 0.3s ease'
-                }}
-              >
-                ⏭
-              </button>
-            </div>
-
-            {/* Progress Bar */}
-            <div style={{ marginBottom: '0.5rem' }}>
-              <div 
-                onClick={handleSeek}
-                style={{
-                  width: '100%',
-                  height: '4px',
-                  background: 'rgba(255, 255, 255, 0.2)',
-                  borderRadius: 0,
-                  overflow: 'hidden',
-                  cursor: 'pointer'
-                }}>
-                <div style={{
-                  width: `${(currentTime / duration) * 100}%`,
-                  height: '100%',
-                  background: '#ffffff',
-                  transition: 'width 0.1s linear'
-                }} />
-              </div>
-            </div>
-
-            {/* Time Display */}
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              fontSize: '0.75rem',
-              color: '#808080',
-              marginBottom: '1rem'
-            }}>
-              <span>{formatTime(currentTime)}</span>
-              <span>{formatTime(duration)}</span>
-            </div>
-
-            {/* Playlist */}
-            <div style={{
-              maxHeight: '500px',
-              overflowY: 'auto',
-              borderTop: '1px solid rgba(255, 255, 255, 0.3)',
-              paddingTop: '0.75rem',
-              paddingRight: '0.25rem'
-            }} className="custom-scrollbar">
-              {playlist.map((track, index) => (
-                <div
-                  key={index}
-                  onClick={() => selectTrack(index)}
-                  style={{
-                    padding: '0.6rem',
-                    borderRadius: 0,
-                    marginBottom: '0.4rem',
-                    background: index === currentTrackIndex ? 'rgba(255, 255, 255, 0.2)' : 'transparent',
-                    border: `1px solid ${index === currentTrackIndex ? '#ffffff' : 'transparent'}`,
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    if (index !== currentTrackIndex) {
-                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (index !== currentTrackIndex) {
-                      e.currentTarget.style.background = 'transparent';
-                    }
-                  }}
-                >
-                  <div style={{ fontSize: '0.85rem', fontWeight: '600', color: index === currentTrackIndex ? '#ffffff' : '#fff', marginBottom: '0.15rem' }}>
-                    {index === currentTrackIndex && '▶ '}{track.title}
-                  </div>
-                  <div style={{ fontSize: '0.7rem', color: '#808080' }}>
-                    {track.artist}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ol className={`${styles.list} custom-scrollbar`}>
+              {playlist.map((track, index) => {
+                const current = index === currentTrackIndex;
+                return (
+                  <li key={track.src}>
+                    <button
+                      type="button"
+                      onClick={() => selectTrack(index)}
+                      className={`${styles.track} ${current ? styles.trackOn : ''}`}
+                      aria-current={current ? 'true' : undefined}
+                    >
+                      <span className={styles.trackNo}>{String(index + 1).padStart(2, '0')}</span>
+                      <span className={styles.trackName}>{track.title}</span>
+                      {current && isPlaying ? <span className={styles.trackState}>playing</span> : null}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
         ) : (
-          // Minimized Button with "Produced by me" text - Hidden on mobile
+          // Minimized button. Hidden on phones, where the menu opens the player.
           <div className="hidden md:block" onContextMenu={(e) => { e.preventDefault(); setIsExpanded(true); }}>
             <AnimatedBorderButton
               onClick={() => setIsExpanded(true)}

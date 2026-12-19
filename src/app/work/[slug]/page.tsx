@@ -49,10 +49,11 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
 
   return (
     <div className={styles.shell} style={{ ['--accent' as string]: p.accent }}>
-      <main className={styles.container}>
+      <main id="content" className={styles.container}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
         <header className={styles.head}>
+          <div className={styles.headGlow} aria-hidden="true" />
           <Link href="/work" className={styles.back}>
             ← Work
           </Link>
@@ -129,6 +130,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
           <ol className={styles.log}>
             {p.log.map((e, i) => (
               <li key={i} className={styles.logItem}>
+                <i className={styles.logNode} aria-hidden="true" />
                 <time dateTime={e.date}>{fmtDay(e.date)}</time>
                 <span>
                   {e.href ? (
@@ -152,9 +154,15 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Run it yourself</h2>
           <p className={styles.runNote}>{p.run.note}</p>
-          <pre className={styles.code} tabIndex={0}>
-            {p.run.code}
-          </pre>
+          <div className={styles.codeFrame}>
+            <div className={styles.codeBar} aria-hidden="true">
+              <i />
+              <span>shell</span>
+            </div>
+            <pre className={styles.code} tabIndex={0} aria-label="Commands to run it">
+              {p.run.code}
+            </pre>
+          </div>
         </section>
 
         <footer className={styles.foot}>

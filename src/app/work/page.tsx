@@ -18,18 +18,22 @@ export const metadata: Metadata = {
 export default function WorkIndex() {
   return (
     <div className={styles.shell}>
-      <main className={styles.container}>
+      <main id="content" className={styles.container}>
         <header className={styles.head}>
           <h1 className={styles.name}>Work</h1>
-          <p className={styles.summary}>Three projects, all public and all running. Each page has the numbers, what went wrong, and how to run it.</p>
+          <p className={styles.summary}>Four projects, all public and all running. Each page has the numbers, what went wrong, and how to run it.</p>
         </header>
         <ul className={styles.projectList}>
           {projects.map((p) => (
             <li key={p.slug} className={styles.projectRow} style={{ ['--accent' as string]: p.accent }}>
-              <Link href={`/work/${p.slug}`} className={styles.projectName}>
-                {p.name}
+              <Link href={`/work/${p.slug}`} className={styles.projectLink}>
+                <span className={styles.projectName}>
+                  <i className={styles.projectMark} aria-hidden="true" />
+                  {p.name}
+                  <span className={styles.projectArrow} aria-hidden="true">→</span>
+                </span>
+                <span className={styles.projectSummary}>{p.summary}</span>
               </Link>
-              <p className={styles.projectSummary}>{p.summary}</p>
             </li>
           ))}
         </ul>

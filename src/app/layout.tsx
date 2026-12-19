@@ -1,24 +1,47 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import { Tomorrow } from "next/font/google";
+import localFont from "next/font/local";
 import Script from "next/script";
 import "./globals.css";
 import SmoothScroll from "./components/SmoothScroll";
 import Logo from "./components/Logo";
+import Field from "./components/Field";
 
 
 const inter = Inter({ 
   subsets: ["latin"],
+  variable: '--font-inter',
   display: 'swap',
   preload: true
 });
 
-const tomorrow = Tomorrow({ 
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: '--font-tomorrow',
+// Prompt, terminals, labels, dates and figures. JetBrains Mono (OFL, license
+// beside the files), self-hosted: Google serves this family's files at
+// addresses next/font/google sometimes cannot parse, which failed builds.
+// Not preloaded: nothing above the fold waits on it but small labels.
+const mono = localFont({
+  src: [
+    { path: "./fonts/jetbrains-mono-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/jetbrains-mono-latin-500-normal.woff2", weight: "500", style: "normal" },
+  ],
+  variable: '--font-mono',
   display: 'swap',
-  preload: true
+  preload: false,
+  fallback: ['ui-monospace', 'SF Mono', 'Menlo', 'monospace'],
+});
+
+// Display face: the name, headings, nav and buttons. Space Grotesk Medium
+// (OFL, license beside the file), self-hosted like the mono for the same
+// reason. One file declared for 400-700, so text styled bold still renders
+// in Medium instead of a faked bold. Preloaded: the name and nav use it.
+const displayFont = localFont({
+  src: [
+    { path: "./fonts/space-grotesk-latin-500-normal.woff2", weight: "400 700", style: "normal" },
+  ],
+  variable: '--font-display',
+  display: 'swap',
+  preload: true,
+  fallback: ['ui-sans-serif', 'system-ui', 'sans-serif'],
 });
 
 const SITE_URL = "https://mitchell-codes.com";
@@ -87,6 +110,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
+  themeColor: '#050506',
+  colorScheme: 'dark',
 };
 
 export default function RootLayout({
@@ -95,7 +120,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={tomorrow.variable}>
+    <html lang="en" className={`${inter.variable} ${mono.variable} ${displayFont.variable}`}>
       <head>
         {/* Google Analytics */}
         <Script
@@ -145,6 +170,8 @@ export default function RootLayout({
             }),
           }}
         />
+        <a href="#content" className="skip-link">Skip to content</a>
+        <Field />
         <SmoothScroll />
         <Logo />
         {/* AudioPlayer is mounted by the home page (src/app/page.tsx), which owns its

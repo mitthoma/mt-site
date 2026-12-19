@@ -2,8 +2,7 @@
 
 .shell {
   min-height: 100vh;
-  background: #131314;
-  color: #e5e7eb;
+  color: var(--text);
 }
 
 .container {
@@ -19,10 +18,9 @@
 }
 
 .prompt {
-  font-family: var(--font-tomorrow), ui-monospace, monospace;
-  font-size: 0.85rem;
-  letter-spacing: 0.02em;
-  color: #9ca3af;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
 .nav {
@@ -35,7 +33,7 @@
 
 .nav a,
 .navLink {
-  color: #9ca3af;
+  color: var(--muted);
   text-decoration: none;
   border-bottom: 1px solid transparent;
 }
@@ -53,7 +51,7 @@
 .navLink:focus-visible,
 .card:focus-visible,
 .body a:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--amber);
   outline-offset: 3px;
 }
 
@@ -70,15 +68,15 @@
   margin-top: 1rem;
   font-size: 1.1rem;
   line-height: 1.7;
-  color: #9ca3af;
+  color: var(--muted);
 }
 
 .meta {
   margin-top: 1rem;
-  font-family: var(--font-tomorrow), ui-monospace, monospace;
+  font-family: var(--mono);
   font-size: 0.8rem;
   letter-spacing: 0.03em;
-  color: #9ca3af;
+  color: var(--muted);
 }
 
 .tags {
@@ -91,8 +89,8 @@
 .tag {
   padding: 0.1rem 0.5rem;
   border: 1px solid #374151;
-  border-radius: 6px;
-  color: #d1d5db;
+  border-radius: 0;
+  color: var(--text-2);
   text-transform: uppercase;
 }
 
@@ -107,8 +105,8 @@
 .card {
   display: block;
   padding: 1.25rem 1.25rem 1.1rem;
-  border: 1px solid #2a2a2e;
-  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.03);
   text-decoration: none;
   color: inherit;
@@ -122,10 +120,10 @@
 }
 
 .cardIndex {
-  font-family: var(--font-tomorrow), ui-monospace, monospace;
+  font-family: var(--mono);
   font-size: 0.75rem;
   letter-spacing: 0.08em;
-  color: #9ca3af;
+  color: var(--muted);
 }
 
 .cardTitle {
@@ -139,16 +137,16 @@
 .cardDesc {
   margin-top: 0.5rem;
   line-height: 1.6;
-  color: #9ca3af;
+  color: var(--muted);
 }
 
 .empty {
   margin-top: 3rem;
   padding: 1.5rem;
   border: 1px dashed #374151;
-  border-radius: 10px;
-  color: #9ca3af;
-  font-family: var(--font-tomorrow), ui-monospace, monospace;
+  border-radius: 0;
+  color: var(--muted);
+  font-family: var(--mono);
   font-size: 0.9rem;
 }
 
@@ -157,7 +155,7 @@
   margin-top: 2.5rem;
   font-size: 1.05rem;
   line-height: 1.8;
-  color: #d1d5db;
+  color: var(--text-2);
 }
 
 .body > * + * {
@@ -182,12 +180,14 @@
 
 .body h2::before {
   content: '## ';
-  color: #6b7280;
+  color: var(--amber);
+  opacity: 0.7;
 }
 
 .body h3::before {
   content: '### ';
-  color: #6b7280;
+  color: var(--amber);
+  opacity: 0.7;
 }
 
 .body a {
@@ -216,22 +216,22 @@
 .body blockquote {
   padding-left: 1rem;
   border-left: 2px solid #4b5563;
-  color: #9ca3af;
+  color: var(--muted);
 }
 
 .body code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--mono);
   font-size: 0.9em;
   padding: 0.1rem 0.35rem;
-  border-radius: 4px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.08);
 }
 
 .body pre {
   overflow-x: auto;
   padding: 1rem 1.25rem;
-  border: 1px solid #2a2a2e;
-  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 0;
   background: #0a0a0a;
   font-size: 0.9rem;
   line-height: 1.6;
@@ -251,7 +251,7 @@
 .body th,
 .body td {
   padding: 0.5rem 0.75rem;
-  border: 1px solid #2a2a2e;
+  border: 1px solid var(--line-2);
   text-align: left;
   vertical-align: top;
 }
@@ -263,19 +263,19 @@
 
 .body hr {
   border: 0;
-  border-top: 1px solid #2a2a2e;
+  border-top: 1px solid var(--line-2);
 }
 
 .body img {
   max-width: 100%;
   height: auto;
-  border-radius: 10px;
+  border-radius: 0;
 }
 
 .footer {
   margin-top: 4rem;
   padding-top: 1.5rem;
-  border-top: 1px solid #2a2a2e;
+  border-top: 1px solid var(--line-2);
   display: flex;
   flex-wrap: wrap;
   gap: 1rem 1.5rem;
