@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import { Tomorrow } from "next/font/google";
 import localFont from "next/font/local";
 import Script from "next/script";
 import "./globals.css";
@@ -12,14 +11,6 @@ import Field from "./components/Field";
 const inter = Inter({ 
   subsets: ["latin"],
   variable: '--font-inter',
-  display: 'swap',
-  preload: true
-});
-
-const tomorrow = Tomorrow({ 
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: '--font-tomorrow',
   display: 'swap',
   preload: true
 });
@@ -39,14 +30,15 @@ const mono = localFont({
   fallback: ['ui-monospace', 'SF Mono', 'Menlo', 'monospace'],
 });
 
-// The name in the hero only. Space Grotesk Medium (OFL, license beside the
-// file), self-hosted like the mono for the same reason. Preloaded: it is the
-// largest text above the fold.
-const nameFont = localFont({
+// Display face: the name, headings, nav and buttons. Space Grotesk Medium
+// (OFL, license beside the file), self-hosted like the mono for the same
+// reason. One file declared for 400-700, so text styled bold still renders
+// in Medium instead of a faked bold. Preloaded: the name and nav use it.
+const displayFont = localFont({
   src: [
-    { path: "./fonts/space-grotesk-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/space-grotesk-latin-500-normal.woff2", weight: "400 700", style: "normal" },
   ],
-  variable: '--font-name',
+  variable: '--font-display',
   display: 'swap',
   preload: true,
   fallback: ['ui-sans-serif', 'system-ui', 'sans-serif'],
@@ -128,7 +120,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${tomorrow.variable} ${mono.variable} ${nameFont.variable}`}>
+    <html lang="en" className={`${inter.variable} ${mono.variable} ${displayFont.variable}`}>
       <head>
         {/* Google Analytics */}
         <Script

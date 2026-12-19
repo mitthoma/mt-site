@@ -20,7 +20,7 @@
   --muted: #8f939b;
   --amber: #ffd166;
   --mint: #7cf5b8;
-  --display: var(--font-tomorrow), ui-sans-serif, sans-serif;
+  --display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
   --mono: var(--font-mono), ui-monospace, 'SF Mono', Menlo, monospace;
 }
 
@@ -55,7 +55,7 @@ h1 {
   font-size: 36px;
 }
 
-/* Tomorrow for headings and controls */
+/* Space Grotesk Medium for headings and controls */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--display) !important;
 }

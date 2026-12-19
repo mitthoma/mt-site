@@ -1,6 +1,6 @@
 /* The frame around the visualizer's canvas: the prompt, the buttons, the
    title and the seek line. The site's own pieces are reused on purpose: the
-   prompt from the header, the square-bullet buttons from the nav, Tomorrow
+   prompt from the header, the square-bullet buttons from the nav, Space Grotesk
    for the title. The accent follows the look: cyan at night, amber in haze,
    red in the machine's view. */
 .root {
@@ -14,7 +14,7 @@
   z-index: 2147483000;
   background: #000;
   color: var(--ink);
-  font-family: var(--font-tomorrow), ui-monospace, monospace;
+  font-family: var(--display);
   overflow: hidden;
   outline: none;
   animation: arrive 0.7s ease both;
