@@ -9,10 +9,6 @@ export default function HomeBanner() {
     <header className={styles.hero} data-hero>
       <div className={styles.heroInner}>
         <div className={styles.heroText}>
-          <p className={styles.heroKicker}>
-            <span className={styles.heroDot} aria-hidden="true" />
-            Nashville, TN
-          </p>
           <h1 className={styles.heroName}>Mitchell Thomas</h1>
           <p className={styles.heroRole}>
             Senior Full-Stack &amp; AI Engineer <span>— agentic systems, LLM integration, regulated industries.</span>
