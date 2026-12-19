@@ -65,5 +65,5 @@
 .head { fill: #fff; filter: drop-shadow(0 0 6px var(--amber, #ffd166)); }
 
 @media (max-width: 1023px) {
-  .wrap { width: min(340px, 80vw); }
+  .wrap { width: min(320px, 74vw); }
 }

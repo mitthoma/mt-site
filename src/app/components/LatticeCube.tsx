@@ -20,9 +20,9 @@ import styles from './LatticeCube.module.css';
 const N = 5; // points per edge
 const SIZE = 400; // drawing space
 const C = SIZE / 2;
-const UNIT = 92; // pixels per half-edge before perspective
-const CAMERA = 4.2;
-const TILT = -0.42; // radians, how far the top leans toward the viewer
+const UNIT = 104; // pixels per half-edge before perspective
+const CAMERA = 7.5;
+const TILT = -0.38; // radians, how far the top leans toward the viewer
 const START = 0.62; // yaw of the first frame
 const SPIN = 0.16; // radians per second
 const BINS = 3; // depth groups for lines and points
