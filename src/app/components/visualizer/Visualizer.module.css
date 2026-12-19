@@ -1,4 +1,4 @@
-/* The frame around the visualizer's picture: the prompt, the buttons, the
+/* The frame around the visualizer's canvas: the prompt, the buttons, the
    title and the seek line. The site's own pieces are reused on purpose: the
    prompt from the header, the square-bullet buttons from the nav, Space Grotesk
    for the title. The accent follows the look: cyan at night, amber in haze,
@@ -34,18 +34,6 @@
   height: 100%;
   display: block;
 }
-
-/* Where WebGL2 is missing, the first photo, still, in roughly the look's colours. */
-.still {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: brightness(0.8) contrast(1.05);
-}
-.haze .still { filter: sepia(0.55) saturate(1.3) brightness(0.85); }
-.machine .still { filter: grayscale(1) sepia(1) hue-rotate(-50deg) saturate(4) brightness(0.6); }
 
 /* Fine horizontal lines over the picture. Heavier in the machine's view. */
 .lines {
