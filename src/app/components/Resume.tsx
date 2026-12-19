@@ -38,14 +38,17 @@ const experience = [
 
 export default function Resume() {
   return (
-    <section className={styles.section}>
+    <section id="experience" className={styles.section} aria-labelledby="experience-title">
       <div className={styles.inner}>
-        <h2 className={styles.title}>Work and education</h2>
+        <div className={styles.reveal}>
+          <p className={styles.kicker}><span aria-hidden="true">#</span>experience</p>
+          <h2 id="experience-title" className={styles.title}>Work and education</h2>
+        </div>
         <ol className={styles.jobs}>
           {experience.map((e) => (
-            <li key={e.role} className={styles.job}>
+            <li key={e.role} className={`${styles.job} ${styles.reveal} ${e.years.endsWith('present') ? styles.jobNow : ''}`}>
               <p className={styles.jobYears}>{e.years}</p>
-              <div>
+              <div className={styles.jobMain}>
                 <h3 className={styles.jobRole}>{e.role}</h3>
                 <p className={styles.jobPlace}>{e.place}</p>
                 <ul className={styles.jobPoints}>

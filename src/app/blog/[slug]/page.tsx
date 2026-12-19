@@ -65,7 +65,7 @@ export default async function BlogPost({ params }: { params: Promise<Params> }) 
 
   return (
     <div className={styles.shell}>
-      <main className={styles.container}>
+      <main id="content" className={styles.container}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <p className={styles.prompt}>mitchell@localhost:~$ cat ./blog/{post.slug}.mdx</p>
         <nav className={styles.nav} aria-label="Blog">

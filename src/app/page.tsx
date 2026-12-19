@@ -32,7 +32,7 @@ export default function Home() {
 
   return (
     <>
-      <main>
+      <main id="content">
         <HomeBanner />
         <AboutSection />
         <BrutalistProjects />

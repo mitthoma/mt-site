@@ -38,10 +38,11 @@ export default function ContactSection() {
   };
 
   return (
-    <section className={styles.section}>
+    <section id="contact" className={styles.section} aria-labelledby="contact-title">
       <div className={styles.inner}>
-        <div className={styles.contact}>
-          <h2 className={styles.title}>Get in touch</h2>
+        <div className={`${styles.contact} ${styles.reveal}`}>
+          <p className={styles.kicker}><span aria-hidden="true">#</span>contact</p>
+          <h2 id="contact-title" className={styles.title}>Get in touch</h2>
           <p className={styles.lede}>Have a project in mind or want to collaborate? Send me a message.</p>
 
           <form onSubmit={handleSubmit} className={styles.form}>
@@ -55,7 +56,7 @@ export default function ContactSection() {
             </div>
             <div>
               <label htmlFor="contact-message" className={styles.label}>Message</label>
-              <textarea id="contact-message" name="message" value={formData.message} onChange={handleChange} required rows={6} className="mc-field" style={{ resize: 'vertical', fontFamily: 'inherit' }} />
+              <textarea id="contact-message" name="message" value={formData.message} onChange={handleChange} required rows={6} className="mc-field" style={{ resize: 'vertical' }} />
             </div>
             <AnimatedBorderButton type="submit" disabled={status === 'sending'} variant="solid" className="mc-lg" style={{ width: '100%', justifyContent: 'center' }}>
               {status === 'sending' ? 'Sending…' : 'Send message'}

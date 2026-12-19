@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function ComingSoon() {
   return (
     <div className={styles.shell}>
-      <main className={styles.container}>
+      <main id="content" className={styles.container}>
         <p className={styles.prompt}>mitchell@localhost:~$ git status</p>
         <p className={styles.prompt} role="status">
           On branch rebuild. Nothing to show yet.

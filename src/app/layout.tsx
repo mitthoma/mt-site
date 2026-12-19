@@ -1,14 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import { Tomorrow } from "next/font/google";
+import { Tomorrow, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import SmoothScroll from "./components/SmoothScroll";
 import Logo from "./components/Logo";
+import Field from "./components/Field";
 
 
 const inter = Inter({ 
   subsets: ["latin"],
+  variable: '--font-inter',
   display: 'swap',
   preload: true
 });
@@ -19,6 +21,16 @@ const tomorrow = Tomorrow({
   variable: '--font-tomorrow',
   display: 'swap',
   preload: true
+});
+
+// Prompt, terminals, labels, dates and figures. Not preloaded: nothing above
+// the fold waits on it except small labels, and the fallback is close.
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: '--font-mono',
+  display: 'swap',
+  preload: false,
 });
 
 const SITE_URL = "https://mitchell-codes.com";
@@ -87,6 +99,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
+  themeColor: '#050506',
+  colorScheme: 'dark',
 };
 
 export default function RootLayout({
@@ -95,7 +109,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={tomorrow.variable}>
+    <html lang="en" className={`${inter.variable} ${tomorrow.variable} ${mono.variable}`}>
       <head>
         {/* Google Analytics */}
         <Script
@@ -145,6 +159,8 @@ export default function RootLayout({
             }),
           }}
         />
+        <a href="#content" className="skip-link">Skip to content</a>
+        <Field />
         <SmoothScroll />
         <Logo />
         {/* AudioPlayer is mounted by the home page (src/app/page.tsx), which owns its

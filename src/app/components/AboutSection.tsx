@@ -18,11 +18,12 @@ const writing = [
 
 export default function AboutSection() {
   return (
-    <section className={styles.section}>
+    <section id="about" className={styles.section} aria-labelledby="about-title">
       <div className={styles.inner}>
         <div className={styles.about}>
-          <div>
-            <h2 className={styles.title}>Not without someone checking</h2>
+          <div className={styles.reveal}>
+            <p className={styles.kicker}><span aria-hidden="true">#</span>about</p>
+            <h2 id="about-title" className={styles.title}>Not without someone checking</h2>
             <p className={styles.lede}>
               I let coding agents work on real projects, review what they did, and publish the numbers. Two questions interest me: is the code still clean a month later, and is the setup safe to leave running. So far the answer to both is the same.
             </p>
@@ -36,19 +37,22 @@ export default function AboutSection() {
               ))}
             </dl>
           </div>
-          <div className={styles.aboutGlobe}>
+          <div className={`${styles.aboutGlobe} ${styles.reveal}`}>
             <Globe />
           </div>
         </div>
 
-        <div className={styles.writing}>
+        <div className={`${styles.writing} ${styles.reveal}`}>
           <h3 className={styles.subhead}>Writing</h3>
           <p className={styles.writingNote}>On Medium, most of it in Becoming Human: AI Magazine.</p>
           <ul className={styles.rows}>
             {writing.map((w) => (
               <li key={w.url}>
-                <a href={w.url} target="_blank" rel="noopener noreferrer">{w.title}</a>
-                <span>{w.date}</span>
+                <a href={w.url} target="_blank" rel="noopener noreferrer">
+                  {w.title}
+                  <span className={styles.ext} aria-hidden="true">↗</span>
+                </a>
+                <time>{w.date}</time>
               </li>
             ))}
           </ul>

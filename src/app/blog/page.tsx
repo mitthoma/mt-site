@@ -23,7 +23,7 @@ export default function BlogIndex() {
 
   return (
     <div className={styles.shell}>
-      <main className={styles.container}>
+      <main id="content" className={styles.container}>
         <p className={styles.prompt}>mitchell@localhost:~$ ls ./blog</p>
         <nav className={styles.nav} aria-label="Blog">
           <Link href="/">← Home</Link>

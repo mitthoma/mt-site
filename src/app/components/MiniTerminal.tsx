@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useActive } from '../hooks/useActive';
+import styles from './MiniTerminal.module.css';
 
 interface MiniTerminalProps {
   codeLines: string[];
@@ -61,76 +62,29 @@ export default function MiniTerminal({ codeLines, title = "terminal" }: MiniTerm
   const cursorOn = !done && state.char < (codeLines[state.line]?.length ?? 0);
 
   return (
-    <div ref={rootRef} style={{
-      background: '#0a0a0a',
-      border: '1px solid rgba(255,255,255,0.28)',
-      borderRadius: 0,
-      overflow: 'hidden',
-      fontFamily: 'monospace',
-      height: '100%',
-      display: 'flex',
-      flexDirection: 'column'
-    }}>
-      {/* Terminal Header */}
-      <div style={{
-        background: 'rgba(255,255,255,0.04)',
-        padding: '0.4rem 0.6rem',
-        borderBottom: '1px solid rgba(255,255,255,0.18)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.3rem'
-      }}>
-        <i className="mc-led" style={{ background: '#00ff66', boxShadow: '0 0 6px #00ff66' }} aria-hidden="true" />
-        <span className="inst-tele" style={{ marginLeft: '0.4rem' }}>
-          {title}
-        </span>
+    <div ref={rootRef} className={styles.term}>
+      <div className={styles.bar}>
+        <i className={styles.led} aria-hidden="true" />
+        <span className={styles.title}>{title}</span>
       </div>
 
-      {/* Terminal Content */}
-      <div
-        aria-live="off"
-        style={{
-          padding: '0.75rem',
-          flex: 1,
-          overflowY: 'auto',
-          color: '#00ff00',
-          fontSize: '0.65rem',
-          lineHeight: '1.4',
-          fontFamily: 'Courier New, monospace'
-        }}
-        className="hide-scrollbar"
-      >
-        {lines.map((line, index) => (
-          <div key={index} style={{ marginBottom: '0.1rem', minHeight: '1.4em', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-            {line || ''}
-            {index === state.line && cursorOn && (
-              <span style={{
-                display: 'inline-block',
-                width: '6px',
-                height: '0.8em',
-                background: '#00ff00',
-                animation: 'blink 1s infinite',
-                marginLeft: '2px'
-              }} />
-            )}
-          </div>
-        ))}
-
-        <style jsx>{`
-          @keyframes blink {
-            0%, 50% { opacity: 1; }
-            51%, 100% { opacity: 0; }
-          }
-
-          .hide-scrollbar {
-            scrollbar-width: none;
-            -ms-overflow-style: none;
-          }
-
-          .hide-scrollbar::-webkit-scrollbar {
-            display: none;
-          }
-        `}</style>
+      <div aria-live="off" className={styles.screen}>
+        {lines.map((line, index) => {
+          const command = /^[$>] /.test(codeLines[index] ?? '');
+          return (
+            <div key={index} className={command ? styles.cmd : styles.out}>
+              {command ? (
+                <>
+                  <span className={styles.prompt}>{line.slice(0, 1)}</span>
+                  {line.slice(1)}
+                </>
+              ) : (
+                line || ''
+              )}
+              {index === state.line && cursorOn && <span className={styles.cursor} />}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

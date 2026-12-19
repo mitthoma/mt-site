@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <div className={styles.shell}>
-      <main className={styles.container}>
+      <main id="content" className={styles.container}>
         <p className={styles.prompt}>mitchell@localhost:~$ ls ./that-page</p>
         <p className={styles.prompt} role="status">
           ls: cannot access &apos;./that-page&apos;: No such file or directory
