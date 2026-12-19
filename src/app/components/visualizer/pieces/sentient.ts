@@ -20,10 +20,10 @@ export function sentient(): Piece {
   const rand = random(1701);
   const nodes: V3[] = [];
   while (nodes.length < NODES) {
+    // Anywhere inside the cube, a little thinner toward its corners.
     const p: V3 = [rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1];
-    const r = Math.hypot(p[0], p[1], p[2]);
-    if (r > 1 || r < 0.08) continue;
-    nodes.push([p[0] * 0.92, p[1] * 0.92, p[2] * 0.92]);
+    if (Math.hypot(p[0], p[1], p[2]) > 1.35 || Math.hypot(p[0], p[1], p[2]) < 0.06) continue;
+    nodes.push([p[0] * 0.86, p[1] * 0.86, p[2] * 0.86]);
   }
   // Each node joins its nearest few. A link wakes when the song has come far enough out from the middle.
   const links: { a: number; b: number; wake: number }[] = [];
@@ -39,7 +39,7 @@ export function sentient(): Piece {
       if (seen.has(key)) continue;
       seen.add(key);
       const q = nodes[j];
-      const out = Math.max(Math.hypot(...p), Math.hypot(...q));
+      const out = Math.max(Math.hypot(...p), Math.hypot(...q)) / 1.16;
       links.push({ a: i, b: j, wake: out * 0.85 + rand() * 0.15 });
     }
   });
@@ -61,14 +61,15 @@ export function sentient(): Piece {
     accent: INK.amber,
     draw(g, m: Moment) {
       const { W, H, t, dt, still } = m;
-      const awake = 0.25 + smooth(0, 0.8, m.progress) * 0.8;
+      // A third of the net is awake from the start; the rest wakes over the first four fifths of the song.
+      const awake = 0.42 + smooth(0, 0.8, m.progress) * 0.6;
       const live = (l: { wake: number }) => l.wake <= awake;
       const cool = smooth(-0.05, 0.25, m.high - m.low);
       const signalColour = mix(RGB.amber, RGB.mint, cool);
       const yaw = 0.62 + t * 0.07;
       const pitch = -0.38 + Math.sin(t * 0.05) * 0.08;
-      const unit = Math.min(W, H) * 0.3 * (1 + m.low * 0.04);
-      const cx = W / 2, cy = H * 0.46;
+      const unit = Math.min(W, H) * 0.25 * (1 + m.low * 0.04);
+      const cx = W / 2, cy = H * 0.45;
       const at = nodes.map((p) => place(turn(p, yaw, pitch), cx, cy, unit));
 
       // The outline of the cube, as on the home page.

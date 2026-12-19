@@ -17,7 +17,7 @@ const PARALLELS = 7;
 const RINGS = [
   { r: 1.45, tilt: 0.35, spin: 0.21 },
   { r: 1.72, tilt: -0.5, spin: -0.14 },
-  { r: 2.0, tilt: 0.9, spin: 0.09 },
+  { r: 1.9, tilt: 0.7, spin: 0.09 },
 ];
 
 export function deathsEnd(): Piece {
@@ -54,8 +54,8 @@ export function deathsEnd(): Piece {
       // The front: a level that comes down from above the globe to below the floor.
       const front = 2.3 - collapse * (2.3 - FLOOR + 0.2);
       const ending = smooth(0.9, 1, m.progress);
-      const pitch = -0.32 - collapse * 0.25;
-      const unit = Math.min(W, H) * 0.2;
+      const pitch = 0.3 + collapse * 0.25; // looking down, more steeply as the world flattens
+      const unit = Math.min(W, H) * 0.21;
       const cx = W / 2, cy = H * 0.42;
       const see = (p: V3) => place(turn(p, spin * 0.15, pitch), cx, cy, unit, 7);
 

@@ -60,8 +60,8 @@ export function neocortex(): Piece {
       while (columns.length && clock - columns[0].born > CLIMB * LAYERS + RING_LIFE) columns.shift();
 
       const yaw = 0.7 + t * 0.035;
-      const pitch = -0.62;
-      const unit = Math.min(W * 0.36, H * 0.42);
+      const pitch = 0.6; // looking down onto the sheets
+      const unit = Math.min(W, H) * 0.27;
       const cx = W / 2, cy = H * 0.47;
       const swell = 0.3 + m.low * 1.4;
 

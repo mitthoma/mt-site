@@ -105,9 +105,9 @@ export function terminal(): Piece {
         const p = at[e.a], q = at[e.b];
         const warm = lit.has(`${e.a}-${e.b}`);
         const near = clamp(((p.z + q.z) / 2 + 1.2) / 2.4);
-        const v = warm ? 1 : (e.hull ? 0.55 : 0.22) + near * 0.4;
+        const v = warm ? 1 : e.hull ? 0.5 + near * 0.5 : 0.06 + near * 0.16;
         const len = Math.hypot(q.x - p.x, q.y - p.y);
-        const n = Math.max(1, Math.ceil(len / (cs * 0.45)));
+        const n = Math.max(1, Math.ceil(len / (cs * (e.hull || warm ? 0.45 : 0.9))));
         for (let s = 0; s <= n; s++) mark(p.x + ((q.x - p.x) * s) / n, p.y + ((q.y - p.y) * s) / n, v, warm);
       }
 
@@ -119,13 +119,13 @@ export function terminal(): Piece {
       const bandTop = Math.floor((scramble - 0.08) * rows), bandBottom = Math.floor(scramble * rows);
 
       // The song, scrolling past in block characters.
-      const stripRows = 3;
-      const stripTop = Math.floor(rows * 0.7);
+      const stripRows = 4;
+      const stripTop = Math.floor(rows * 0.66);
       const cursor = Math.floor(cols * 0.5);
       const heights = new Float32Array(cols);
       for (let i = 0; i < cols; i++) {
         const when = m.at + (i - cursor) * SECONDS_PER_COLUMN;
-        heights[i] = m.song && when >= 0 && when <= m.song.duration ? m.song.level('mid', when) * 0.75 + m.song.level('low', when) * 0.25 : 0;
+        heights[i] = m.song && when >= 0 && when <= m.song.duration ? 0.05 + (m.song.level('mid', when) * 0.6 + m.song.level('low', when) * 0.4) * 0.9 : 0;
       }
 
       // The empty grid: the site's own field of cross marks, one every other cell.
