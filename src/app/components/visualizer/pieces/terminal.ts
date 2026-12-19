@@ -4,7 +4,10 @@
 // the middle of it, rasterised into monospace characters the way a terminal
 // would have to draw it: dense characters where its edges are near, sparse
 // ones where they are far. A path is walked through the lattice one step at a
-// time in amber, as on the home page. Across the lower part of the screen the
+// time in amber, as on the home page. Inside the cube, a head turns the
+// other way at the same speed: only a sketch of one, contour lines in faint
+// pale characters, like a scan that has not finished resolving. Across the
+// lower part of the screen the
 // song itself scrolls past in block characters, what has played on the left
 // in green and what is still to come on the right in grey, with the cursor
 // where you are. When the song lands a hit, a band of the screen scrambles
@@ -21,6 +24,67 @@ const STEP_S = 0.24; // one step of the lit path
 const PATH_STEPS = 9;
 
 const idx = (x: number, y: number, z: number) => (x * N + y) * N + z;
+
+// The head: its outline from the crown down to the neck, as (height, radius) pairs.
+const PROFILE: [number, number][] = [
+  [1, 0], [0.95, 0.3], [0.85, 0.46], [0.7, 0.56], [0.5, 0.62], [0.3, 0.62], [0.1, 0.58],
+  [-0.1, 0.54], [-0.3, 0.48], [-0.5, 0.38], [-0.62, 0.27], [-0.7, 0.2], [-0.8, 0.19], [-1, 0.22],
+];
+const HEAD_SCALE = 0.72; // of the cube's half-width
+const HEAD_RINGS = 15;
+const HEAD_LINES = 10; // lines running from crown to neck
+const bell = (v: number, at: number, width: number) => Math.exp(-(((v - at) / width) ** 2));
+
+function radiusAt(y: number): number {
+  for (let n = 1; n < PROFILE.length; n++) {
+    const [y0, r0] = PROFILE[n - 1], [y1, r1] = PROFILE[n];
+    if (y <= y0 && y >= y1) return r0 + ((r1 - r0) * (y0 - y)) / (y0 - y1);
+  }
+  return 0;
+}
+
+/** A point on the head at height y and angle a, where a = 0 faces forward. */
+function headPoint(y: number, a: number): V3 {
+  const r = radiusAt(y);
+  const front = Math.cos(a);
+  // Deeper front to back than side to side, then the face: brow, eyes, nose, chin, and the ears.
+  let out = 0;
+  if (front > 0) {
+    out += 0.05 * bell(y, 0.14, 0.08) * bell(a, 0, 0.8);
+    out -= 0.06 * bell(y, 0.02, 0.07) * (bell(a, 0.38, 0.18) + bell(a, -0.38, 0.18));
+    out += 0.2 * bell(y, -0.14, 0.13) * bell(a, 0, 0.16);
+    out += 0.06 * bell(y, -0.56, 0.08) * bell(a, 0, 0.45);
+  }
+  out += 0.07 * bell(y, 0, 0.1) * (bell(a, Math.PI / 2, 0.15) + bell(a, -Math.PI / 2, 0.15));
+  const k = r + out;
+  return [Math.sin(a) * k * 0.84 * HEAD_SCALE, y * HEAD_SCALE, Math.cos(a) * k * 1.06 * HEAD_SCALE];
+}
+
+/** The head as short line pieces: rings around it, and lines from crown to neck. */
+function headLines(): [V3, V3][] {
+  const out: [V3, V3][] = [];
+  const AROUND = 40, DOWN = 40;
+  for (let n = 1; n <= HEAD_RINGS; n++) {
+    const y = 1 - (n / (HEAD_RINGS + 1)) * 2;
+    for (let s = 0; s < AROUND; s++) {
+      const a0 = (s / AROUND) * Math.PI * 2 - Math.PI, a1 = ((s + 1) / AROUND) * Math.PI * 2 - Math.PI;
+      out.push([headPoint(y, a0), headPoint(y, a1)]);
+    }
+  }
+  for (let n = 0; n < HEAD_LINES; n++) {
+    const a = (n / HEAD_LINES) * Math.PI * 2 - Math.PI;
+    for (let s = 0; s < DOWN; s++) {
+      const y0 = 1 - (s / DOWN) * 2, y1 = 1 - ((s + 1) / DOWN) * 2;
+      out.push([headPoint(y0, a), headPoint(y1, a)]);
+    }
+  }
+  // The profile down the middle of the face, so the nose and chin read.
+  for (let s = 0; s < DOWN; s++) {
+    const y0 = 0.4 - (s / DOWN) * 1.1, y1 = 0.4 - ((s + 1) / DOWN) * 1.1;
+    out.push([headPoint(y0, 0), headPoint(y1, 0)]);
+  }
+  return out;
+}
 
 function walk(rand: () => number): number[] {
   const at = [0, 0, 0].map(() => Math.floor(rand() * N));
@@ -60,12 +124,13 @@ export function terminal(): Piece {
     }
   }
 
+  const head = headLines();
   let path = walk(rand);
   let pathClock = 0;
   let scramble = -1; // where the scrambled band is, 0 to 1 down the screen; below 0 for none
   let wasRising = false;
   let level = new Float32Array(0);
-  let amber = new Uint8Array(0);
+  let tone = new Uint8Array(0); // 0 the cube, 1 the lit path, 2 the head
   let cols = 0, rows = 0;
 
   return {
@@ -77,10 +142,10 @@ export function terminal(): Piece {
       if (c !== cols || r !== rows) {
         cols = c; rows = r;
         level = new Float32Array(cols * rows);
-        amber = new Uint8Array(cols * rows);
+        tone = new Uint8Array(cols * rows);
       }
       level.fill(0);
-      amber.fill(0);
+      tone.fill(0);
       const ox = (W - cols * cs) / 2, oy = (H - rows * cs) / 2;
 
       // The cube, rasterised into cells.
@@ -94,21 +159,31 @@ export function terminal(): Piece {
       if (steps > path.length + 10) { path = walk(rand); pathClock = 0; }
       const lit = new Set<string>();
       for (let n = 0; n < Math.min(steps, path.length - 1); n++) lit.add(`${path[n]}-${path[n + 1]}`).add(`${path[n + 1]}-${path[n]}`);
-      const mark = (x: number, y: number, v: number, warm: boolean) => {
+      const mark = (x: number, y: number, v: number, kind: 0 | 1 | 2) => {
         const i = Math.floor((x - ox) / cs), j = Math.floor((y - oy) / cs);
         if (i < 0 || j < 0 || i >= cols || j >= rows) return;
         const k = j * cols + i;
-        if (v > level[k]) level[k] = v;
-        if (warm) amber[k] = 1;
+        if (v > level[k] || kind === 1) { level[k] = Math.max(v, level[k]); tone[k] = kind; }
       };
+
+      // The head first, so the cube's edges draw over it: the same speed, the other way.
+      const headYaw = 2.4 - t * 0.16;
+      for (const [p0, p1] of head) {
+        const a = place(turn(p0, headYaw, pitch), cx, cy, unit, 6);
+        const b = place(turn(p1, headYaw, pitch), cx, cy, unit, 6);
+        const near = clamp(((a.z + b.z) / 2 + 0.8) / 1.6);
+        const v = 0.08 + near * near * 0.34;
+        mark(a.x, a.y, v, 2);
+        mark((a.x + b.x) / 2, (a.y + b.y) / 2, v, 2);
+      }
       for (const e of edges) {
         const p = at[e.a], q = at[e.b];
         const warm = lit.has(`${e.a}-${e.b}`);
         const near = clamp(((p.z + q.z) / 2 + 1.2) / 2.4);
-        const v = warm ? 1 : e.hull ? 0.5 + near * 0.5 : 0.06 + near * 0.16;
+        const v = warm ? 1 : e.hull ? 0.5 + near * 0.5 : 0.05 + near * 0.12;
         const len = Math.hypot(q.x - p.x, q.y - p.y);
         const n = Math.max(1, Math.ceil(len / (cs * (e.hull || warm ? 0.45 : 0.9))));
-        for (let s = 0; s <= n; s++) mark(p.x + ((q.x - p.x) * s) / n, p.y + ((q.y - p.y) * s) / n, v, warm);
+        for (let s = 0; s <= n; s++) mark(p.x + ((q.x - p.x) * s) / n, p.y + ((q.y - p.y) * s) / n, v, warm ? 1 : 0);
       }
 
       // A hit sends a scrambled band down the screen.
@@ -135,8 +210,8 @@ export function terminal(): Piece {
       g.textAlign = 'left';
       // Draw in a few brightness steps so the colour changes a handful of times a frame, not once a cell.
       const STEPS = 5;
-      const buckets: { x: number; y: number; ch: string }[][] = Array.from({ length: STEPS * 3 }, () => []);
-      const put = (tone: 0 | 1 | 2, a: number, x: number, y: number, ch: string) => {
+      const buckets: { x: number; y: number; ch: string }[][] = Array.from({ length: STEPS * 4 }, () => []);
+      const put = (tone: 0 | 1 | 2 | 3, a: number, x: number, y: number, ch: string) => {
         buckets[tone * STEPS + Math.min(STEPS - 1, Math.floor(clamp(a) * STEPS))].push({ x, y, ch });
       };
       for (let j = 0; j < rows; j++) {
@@ -156,16 +231,17 @@ export function terminal(): Piece {
             put(1, 0.5 + rand() * 0.5, x, y, NOISE[Math.floor(rand() * NOISE.length)]);
           } else if (v > 0) {
             const ch = RAMP[Math.max(1, Math.round(v * (RAMP.length - 1)))];
-            put(amber[j * cols + i] ? 2 : 1, v, x, y, ch);
+            const kind = tone[j * cols + i];
+            put(kind === 1 ? 2 : kind === 2 ? 3 : 1, kind === 2 ? v * 2.2 : v, x, y, ch);
           }
         }
       }
-      const tones = [RGB.line3, RGB.mint, RGB.amber];
+      const tones = [RGB.line3, RGB.mint, RGB.amber, RGB.text];
       buckets.forEach((list, b) => {
         if (!list.length) return;
         const tone = Math.floor(b / STEPS);
         const a = ((b % STEPS) + 1) / STEPS;
-        g.fillStyle = rgba(tones[tone], tone === 0 ? a * 0.9 : 0.25 + a * 0.75);
+        g.fillStyle = rgba(tones[tone], tone === 0 ? a * 0.9 : tone === 3 ? 0.12 + a * 0.5 : 0.25 + a * 0.75);
         for (const { x, y, ch } of list) g.fillText(ch, x, y);
       });
     },
