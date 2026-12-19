@@ -7,11 +7,11 @@
 // long as the page lives.
 
 /**
- * Whether the scene follows the music. It does not: the owner watched it
- * follow every kick and found it too much, so the city now runs at one steady
- * pace whatever is playing. Nothing listens to the audio while this is false,
- * so the player's sound is never rerouted. Everything that reacted is still
- * here, and setting this to true brings it back.
+ * Whether the page listens to the audio live. It does not: the owner watched
+ * an earlier visualizer follow every kick and found it too much. Each song's
+ * piece now follows that song's shape, read ahead of time into songs.ts, at
+ * the player's current time. Nothing listens to the audio while this is
+ * false, so the player's sound is never rerouted.
  */
 export const REACTS_TO_MUSIC = false;
 

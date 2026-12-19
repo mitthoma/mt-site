@@ -1,0 +1,173 @@
+// Terminal: the hero's lattice cube, drawn in characters.
+//
+// The whole screen is a terminal grid. The cube from the home page turns in
+// the middle of it, rasterised into monospace characters the way a terminal
+// would have to draw it: dense characters where its edges are near, sparse
+// ones where they are far. A path is walked through the lattice one step at a
+// time in amber, as on the home page. Across the lower part of the screen the
+// song itself scrolls past in block characters, what has played on the left
+// in green and what is still to come on the right in grey, with the cursor
+// where you are. When the song lands a hit, a band of the screen scrambles
+// and settles again.
+
+import { INK, RGB, clamp, crossField, mono, place, random, rgba, turn, type Moment, type Piece, type V3 } from '../kit';
+
+const N = 4; // lattice points along each edge
+const RAMP = ' .:-=+*#%@';
+const NOISE = '01<>/\\|_-+=*#';
+const BLOCKS = ' ▁▂▃▄▅▆▇█';
+const SECONDS_PER_COLUMN = 0.25;
+const STEP_S = 0.24; // one step of the lit path
+const PATH_STEPS = 9;
+
+const idx = (x: number, y: number, z: number) => (x * N + y) * N + z;
+
+function walk(rand: () => number): number[] {
+  const at = [0, 0, 0].map(() => Math.floor(rand() * N));
+  const path = [idx(at[0], at[1], at[2])];
+  const seen = new Set(path);
+  for (let n = 0; n < PATH_STEPS; n++) {
+    const options: number[][] = [];
+    for (let k = 0; k < 3; k++) for (const d of [-1, 1]) {
+      const next = [...at];
+      next[k] += d;
+      if (next[k] < 0 || next[k] >= N || seen.has(idx(next[0], next[1], next[2]))) continue;
+      options.push(next);
+    }
+    if (!options.length) break;
+    const pick = options[Math.floor(rand() * options.length)];
+    at[0] = pick[0]; at[1] = pick[1]; at[2] = pick[2];
+    const i = idx(at[0], at[1], at[2]);
+    path.push(i);
+    seen.add(i);
+  }
+  return path;
+}
+
+export function terminal(): Piece {
+  const rand = random(4242);
+  const points: V3[] = [];
+  for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) for (let z = 0; z < N; z++) {
+    points.push([(x / (N - 1)) * 2 - 1, (y / (N - 1)) * 2 - 1, (z / (N - 1)) * 2 - 1]);
+  }
+  const edges: { a: number; b: number; hull: boolean }[] = [];
+  for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) for (let z = 0; z < N; z++) {
+    for (const [dx, dy, dz] of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) {
+      const X = x + dx, Y = y + dy, Z = z + dz;
+      if (X >= N || Y >= N || Z >= N) continue;
+      const faces = [[x, X], [y, Y], [z, Z]].filter(([u, v]) => u === v && (u === 0 || u === N - 1)).length;
+      edges.push({ a: idx(x, y, z), b: idx(X, Y, Z), hull: faces === 2 });
+    }
+  }
+
+  let path = walk(rand);
+  let pathClock = 0;
+  let scramble = -1; // where the scrambled band is, 0 to 1 down the screen; below 0 for none
+  let wasRising = false;
+  let level = new Float32Array(0);
+  let amber = new Uint8Array(0);
+  let cols = 0, rows = 0;
+
+  return {
+    accent: INK.mint,
+    draw(g, m: Moment) {
+      const { W, H, t, dt, still } = m;
+      const cs = Math.round(clamp(Math.min(W, H) / 42, 12, 18));
+      const c = Math.floor(W / cs), r = Math.floor(H / cs);
+      if (c !== cols || r !== rows) {
+        cols = c; rows = r;
+        level = new Float32Array(cols * rows);
+        amber = new Uint8Array(cols * rows);
+      }
+      level.fill(0);
+      amber.fill(0);
+      const ox = (W - cols * cs) / 2, oy = (H - rows * cs) / 2;
+
+      // The cube, rasterised into cells.
+      const yaw = 0.62 + t * 0.16;
+      const pitch = -0.38 + Math.sin(t * 0.11) * 0.06;
+      const unit = Math.min(W, H) * 0.2 * (1 + m.low * 0.06);
+      const cx = W / 2, cy = H * 0.4;
+      const at = points.map((p) => place(turn(p, yaw, pitch), cx, cy, unit, 6));
+      if (!still) pathClock += dt * (0.8 + m.mid * 0.8);
+      const steps = still ? path.length - 1 : Math.floor(pathClock / STEP_S);
+      if (steps > path.length + 10) { path = walk(rand); pathClock = 0; }
+      const lit = new Set<string>();
+      for (let n = 0; n < Math.min(steps, path.length - 1); n++) lit.add(`${path[n]}-${path[n + 1]}`).add(`${path[n + 1]}-${path[n]}`);
+      const mark = (x: number, y: number, v: number, warm: boolean) => {
+        const i = Math.floor((x - ox) / cs), j = Math.floor((y - oy) / cs);
+        if (i < 0 || j < 0 || i >= cols || j >= rows) return;
+        const k = j * cols + i;
+        if (v > level[k]) level[k] = v;
+        if (warm) amber[k] = 1;
+      };
+      for (const e of edges) {
+        const p = at[e.a], q = at[e.b];
+        const warm = lit.has(`${e.a}-${e.b}`);
+        const near = clamp(((p.z + q.z) / 2 + 1.2) / 2.4);
+        const v = warm ? 1 : (e.hull ? 0.55 : 0.22) + near * 0.4;
+        const len = Math.hypot(q.x - p.x, q.y - p.y);
+        const n = Math.max(1, Math.ceil(len / (cs * 0.45)));
+        for (let s = 0; s <= n; s++) mark(p.x + ((q.x - p.x) * s) / n, p.y + ((q.y - p.y) * s) / n, v, warm);
+      }
+
+      // A hit sends a scrambled band down the screen.
+      const rising = m.rise > 0.25;
+      if (!still && rising && !wasRising && scramble < 0) scramble = 0;
+      wasRising = rising;
+      if (scramble >= 0) { scramble += dt * 1.3; if (scramble > 1.1) scramble = -1; }
+      const bandTop = Math.floor((scramble - 0.08) * rows), bandBottom = Math.floor(scramble * rows);
+
+      // The song, scrolling past in block characters.
+      const stripRows = 3;
+      const stripTop = Math.floor(rows * 0.7);
+      const cursor = Math.floor(cols * 0.5);
+      const heights = new Float32Array(cols);
+      for (let i = 0; i < cols; i++) {
+        const when = m.at + (i - cursor) * SECONDS_PER_COLUMN;
+        heights[i] = m.song && when >= 0 && when <= m.song.duration ? m.song.level('mid', when) * 0.75 + m.song.level('low', when) * 0.25 : 0;
+      }
+
+      // The empty grid: the site's own field of cross marks, one every other cell.
+      crossField(g, W, H, cs * 2, 0.12);
+      g.font = `${Math.round(cs * 0.92)}px ${mono()}`;
+      g.textBaseline = 'top';
+      g.textAlign = 'left';
+      // Draw in a few brightness steps so the colour changes a handful of times a frame, not once a cell.
+      const STEPS = 5;
+      const buckets: { x: number; y: number; ch: string }[][] = Array.from({ length: STEPS * 3 }, () => []);
+      const put = (tone: 0 | 1 | 2, a: number, x: number, y: number, ch: string) => {
+        buckets[tone * STEPS + Math.min(STEPS - 1, Math.floor(clamp(a) * STEPS))].push({ x, y, ch });
+      };
+      for (let j = 0; j < rows; j++) {
+        const scrambling = j >= bandTop && j <= bandBottom;
+        for (let i = 0; i < cols; i++) {
+          const x = ox + i * cs, y = oy + j * cs;
+          const v = level[j * cols + i];
+          if (j >= stripTop && j < stripTop + stripRows) {
+            const fill = heights[i] * stripRows * 8 - (stripTop + stripRows - 1 - j) * 8;
+            const ch = BLOCKS[Math.round(clamp(fill, 0, 8))];
+            if (i === cursor) {
+              if (Math.floor(t * 2) % 2 === 0 || still) put(2, 1, x, y, '█');
+            } else if (ch !== ' ') put(i < cursor ? 1 : 0, i < cursor ? 0.9 : 0.5, x, y, ch);
+            continue;
+          }
+          if (scrambling && (v > 0 || rand() < 0.12)) {
+            put(1, 0.5 + rand() * 0.5, x, y, NOISE[Math.floor(rand() * NOISE.length)]);
+          } else if (v > 0) {
+            const ch = RAMP[Math.max(1, Math.round(v * (RAMP.length - 1)))];
+            put(amber[j * cols + i] ? 2 : 1, v, x, y, ch);
+          }
+        }
+      }
+      const tones = [RGB.line3, RGB.mint, RGB.amber];
+      buckets.forEach((list, b) => {
+        if (!list.length) return;
+        const tone = Math.floor(b / STEPS);
+        const a = ((b % STEPS) + 1) / STEPS;
+        g.fillStyle = rgba(tones[tone], tone === 0 ? a * 0.9 : 0.25 + a * 0.75);
+        for (const { x, y, ch } of list) g.fillText(ch, x, y);
+      });
+    },
+  };
+}
