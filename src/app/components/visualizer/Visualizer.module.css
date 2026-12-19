@@ -1,10 +1,10 @@
 /* The frame around the visualizer's canvas: the prompt, the buttons, the
    title and the seek line. The site's own pieces are reused on purpose: the
    prompt from the header, the square-bullet buttons from the nav, Space Grotesk
-   for the title. The accent follows the look: cyan at night, amber in haze,
-   red in the machine's view. */
+   for the title. The accent is set by each song's piece: amber or phosphor
+   green, the site's two colours. */
 .root {
-  --accent: #4fe0ff;
+  --accent: #ffd166;
   --ink: #fff;
   --soft: rgba(255, 255, 255, 0.62);
   --edge: rgba(255, 255, 255, 0.34);
@@ -19,9 +19,6 @@
   outline: none;
   animation: arrive 0.7s ease both;
 }
-.night { --accent: #4fe0ff; }
-.haze { --accent: #ffb454; }
-.machine { --accent: #ff4a34; }
 @keyframes arrive {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -35,16 +32,15 @@
   display: block;
 }
 
-/* Fine horizontal lines over the picture. Heavier in the machine's view. */
+/* Fine horizontal lines over the picture, as on an old terminal. */
 .lines {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.16) 2px 3px);
-  opacity: 0.55;
+  opacity: 0.4;
   transition: opacity 0.9s ease;
 }
-.machine .lines { opacity: 1; }
 
 .fades {
   transition: opacity 0.6s ease;
@@ -109,7 +105,7 @@
   transition: background-color 0.2s ease;
 }
 .button:hover { border-color: var(--ink); background: rgba(0, 0, 0, 0.7); }
-.button:hover i, .lookButton i { background: var(--accent); }
+.button:hover i { background: var(--accent); }
 
 .bottom {
   position: absolute;
