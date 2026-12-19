@@ -28,9 +28,9 @@ const RINGS = [
 ];
 
 const CAMERA = 7;
-const STARS = 3200;
+const STARS = 5200;
 const SUN: V3 = (() => {
-  const d: V3 = [-0.55, 0.32, -1];
+  const d: V3 = [0.38, -0.1, -1];
   const l = Math.hypot(...d);
   return [d[0] / l, d[1] / l, d[2] / l];
 })();
@@ -111,8 +111,9 @@ export function deathsEnd(): Piece {
       const see = (p: V3) => place(turn(p, yaw, pitch), cx, cy, unit, CAMERA);
       // A direction in the sky, seen through the same camera, or null if it is behind.
       const focal = unit * CAMERA;
+      // The sky turns more slowly than the globe, so the sun crosses it once over the song.
       const sky = (d: V3) => {
-        const q = turn(d, yaw, pitch);
+        const q = turn(d, yaw * 0.3, pitch);
         if (q[2] > -0.05) return null;
         return { x: cx + (q[0] / -q[2]) * focal, y: cy - (q[1] / -q[2]) * focal };
       };
@@ -122,7 +123,7 @@ export function deathsEnd(): Piece {
       for (const st of stars) {
         const o = sky(st.d);
         if (!o || o.x < -4 || o.y < -4 || o.x > W + 4 || o.y > H + 4) continue;
-        const a = (0.18 + 0.32 * (0.5 + 0.5 * Math.sin(t * st.rate + st.phase))) * twinkle * (st.size > 1 ? 1.4 : 1);
+        const a = (0.26 + 0.42 * (0.5 + 0.5 * Math.sin(t * st.rate + st.phase))) * twinkle * (st.size > 1 ? 1.3 : 1);
         const c = st.tint === 1 ? RGB.amber : st.tint === 2 ? RGB.mint : RGB.text;
         if (st.size >= 3) {
           g.strokeStyle = rgba(c, a + 0.2);
@@ -164,7 +165,7 @@ export function deathsEnd(): Piece {
         const q = turn([x, FLOOR, z], yaw, pitch);
         if (q[2] > CAMERA - 2.5) continue;
         const o = see([x, FLOOR, z]);
-        const a = (0.07 + collapse * 0.22) * Math.exp(-(far * far) / 14);
+        const a = (0.11 + collapse * 0.22) * Math.exp(-(far * far) / 16);
         if (a < 0.01) continue;
         const s = Math.min(4, 2 * o.k);
         g.strokeStyle = rgba(RGB.text, a);

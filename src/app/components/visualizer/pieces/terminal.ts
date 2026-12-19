@@ -30,9 +30,7 @@ const PROFILE: [number, number][] = [
   [1, 0], [0.95, 0.3], [0.85, 0.46], [0.7, 0.56], [0.5, 0.62], [0.3, 0.62], [0.1, 0.58],
   [-0.1, 0.54], [-0.3, 0.48], [-0.5, 0.38], [-0.62, 0.27], [-0.7, 0.2], [-0.8, 0.19], [-1, 0.22],
 ];
-const HEAD_SCALE = 0.72; // of the cube's half-width
-const HEAD_RINGS = 15;
-const HEAD_LINES = 10; // lines running from crown to neck
+const HEAD_SCALE = 0.84; // of the cube's half-width
 const bell = (v: number, at: number, width: number) => Math.exp(-(((v - at) / width) ** 2));
 
 function radiusAt(y: number): number {
@@ -60,31 +58,35 @@ function headPoint(y: number, a: number): V3 {
   return [Math.sin(a) * k * 0.84 * HEAD_SCALE, y * HEAD_SCALE, Math.cos(a) * k * 1.06 * HEAD_SCALE];
 }
 
-/** The head as short line pieces: rings around it, and lines from crown to neck. */
-function headLines(): [V3, V3][] {
-  const out: [V3, V3][] = [];
-  const AROUND = 40, DOWN = 40;
-  for (let n = 1; n <= HEAD_RINGS; n++) {
-    const y = 1 - (n / (HEAD_RINGS + 1)) * 2;
-    for (let s = 0; s < AROUND; s++) {
-      const a0 = (s / AROUND) * Math.PI * 2 - Math.PI, a1 = ((s + 1) / AROUND) * Math.PI * 2 - Math.PI;
-      out.push([headPoint(y, a0), headPoint(y, a1)]);
+/** The head's surface as a cloud of points, each with the way it faces, for shading. */
+function headSurface(): { p: V3; n: V3 }[] {
+  const out: { p: V3; n: V3 }[] = [];
+  const DOWN = 64, AROUND = 96, e = 0.004;
+  for (let i = 0; i <= DOWN; i++) {
+    const y = 0.995 - (i / DOWN) * 1.99;
+    for (let j = 0; j < AROUND; j++) {
+      const a = (j / AROUND) * Math.PI * 2 - Math.PI;
+      const p = headPoint(y, a);
+      const pa = headPoint(y, a + e), py = headPoint(y + e, a);
+      const u = [pa[0] - p[0], pa[1] - p[1], pa[2] - p[2]];
+      const v = [py[0] - p[0], py[1] - p[1], py[2] - p[2]];
+      let n: V3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const l = Math.hypot(...n) || 1;
+      n = [n[0] / l, n[1] / l, n[2] / l];
+      // Point it outward.
+      if (n[0] * p[0] + n[2] * p[2] < 0) n = [-n[0], -n[1], -n[2]];
+      out.push({ p, n });
     }
-  }
-  for (let n = 0; n < HEAD_LINES; n++) {
-    const a = (n / HEAD_LINES) * Math.PI * 2 - Math.PI;
-    for (let s = 0; s < DOWN; s++) {
-      const y0 = 1 - (s / DOWN) * 2, y1 = 1 - ((s + 1) / DOWN) * 2;
-      out.push([headPoint(y0, a), headPoint(y1, a)]);
-    }
-  }
-  // The profile down the middle of the face, so the nose and chin read.
-  for (let s = 0; s < DOWN; s++) {
-    const y0 = 0.4 - (s / DOWN) * 1.1, y1 = 0.4 - ((s + 1) / DOWN) * 1.1;
-    out.push([headPoint(y0, 0), headPoint(y1, 0)]);
   }
   return out;
 }
+
+// Light on the head from above, to the left, toward the viewer.
+const LIGHT: V3 = (() => {
+  const d: V3 = [-0.45, 0.55, 0.7];
+  const l = Math.hypot(...d);
+  return [d[0] / l, d[1] / l, d[2] / l];
+})();
 
 function walk(rand: () => number): number[] {
   const at = [0, 0, 0].map(() => Math.floor(rand() * N));
@@ -124,7 +126,9 @@ export function terminal(): Piece {
     }
   }
 
-  const head = headLines();
+  const head = headSurface();
+  let depth = new Float32Array(0);
+  let shade = new Float32Array(0);
   let path = walk(rand);
   let pathClock = 0;
   let scramble = -1; // where the scrambled band is, 0 to 1 down the screen; below 0 for none
@@ -137,12 +141,14 @@ export function terminal(): Piece {
     accent: INK.mint,
     draw(g, m: Moment) {
       const { W, H, t, dt, still } = m;
-      const cs = Math.round(clamp(Math.min(W, H) / 42, 12, 18));
+      const cs = Math.round(clamp(Math.min(W, H) / 50, 11, 16));
       const c = Math.floor(W / cs), r = Math.floor(H / cs);
       if (c !== cols || r !== rows) {
         cols = c; rows = r;
         level = new Float32Array(cols * rows);
         tone = new Uint8Array(cols * rows);
+        depth = new Float32Array(cols * rows);
+        shade = new Float32Array(cols * rows);
       }
       level.fill(0);
       tone.fill(0);
@@ -167,15 +173,27 @@ export function terminal(): Piece {
       };
 
       // The head first, so the cube's edges draw over it: the same speed, the other way.
+      // Shaded the way an ASCII renderer would: the nearest point of the head in each
+      // cell, lit by how much it faces the light.
       const headYaw = 2.4 - t * 0.16;
-      for (const [p0, p1] of head) {
-        const a = place(turn(p0, headYaw, pitch), cx, cy, unit, 6);
-        const b = place(turn(p1, headYaw, pitch), cx, cy, unit, 6);
-        const near = clamp(((a.z + b.z) / 2 + 0.8) / 1.6);
-        const v = 0.08 + near * near * 0.34;
-        mark(a.x, a.y, v, 2);
-        mark((a.x + b.x) / 2, (a.y + b.y) / 2, v, 2);
+      depth.fill(-9);
+      shade.fill(0);
+      for (const { p, n } of head) {
+        const q = turn(p, headYaw, pitch);
+        const o = place(q, cx, cy, unit, 6);
+        const i = Math.floor((o.x - ox) / cs), j = Math.floor((o.y - oy) / cs);
+        if (i < 0 || j < 0 || i >= cols || j >= rows) continue;
+        const k = j * cols + i;
+        if (q[2] <= depth[k]) continue;
+        depth[k] = q[2];
+        const f = turn(n, headYaw, pitch);
+        const light = Math.max(0, f[0] * LIGHT[0] + f[1] * LIGHT[1] + f[2] * LIGHT[2]);
+        shade[k] = 0.05 + light * 0.5;
       }
+      for (let k = 0; k < shade.length; k++) {
+        if (shade[k] > level[k]) { level[k] = shade[k]; tone[k] = 2; }
+      }
+
       for (const e of edges) {
         const p = at[e.a], q = at[e.b];
         const warm = lit.has(`${e.a}-${e.b}`);
