@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import { Tomorrow, JetBrains_Mono } from "next/font/google";
+import { Tomorrow } from "next/font/google";
+import localFont from "next/font/local";
 import Script from "next/script";
 import "./globals.css";
 import SmoothScroll from "./components/SmoothScroll";
@@ -23,14 +24,19 @@ const tomorrow = Tomorrow({
   preload: true
 });
 
-// Prompt, terminals, labels, dates and figures. Not preloaded: nothing above
-// the fold waits on it except small labels, and the fallback is close.
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
+// Prompt, terminals, labels, dates and figures. JetBrains Mono (OFL, license
+// beside the files), self-hosted: Google serves this family's files at
+// addresses next/font/google sometimes cannot parse, which failed builds.
+// Not preloaded: nothing above the fold waits on it but small labels.
+const mono = localFont({
+  src: [
+    { path: "./fonts/jetbrains-mono-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/jetbrains-mono-latin-500-normal.woff2", weight: "500", style: "normal" },
+  ],
   variable: '--font-mono',
   display: 'swap',
   preload: false,
+  fallback: ['ui-monospace', 'SF Mono', 'Menlo', 'monospace'],
 });
 
 const SITE_URL = "https://mitchell-codes.com";
