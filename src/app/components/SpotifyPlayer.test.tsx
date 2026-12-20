@@ -197,6 +197,23 @@ describe('AudioPlayer open', () => {
     expect(seek).toHaveAttribute('aria-valuetext', '1:01 of 2:50');
   });
 
+  it('shows the length when the browser read it before the player was ready', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'readyState', 'get').mockReturnValue(1);
+    vi.spyOn(HTMLMediaElement.prototype, 'duration', 'get').mockReturnValue(99);
+    render(<AudioPlayer />);
+    open();
+    expect(within(player()).getByText('1:39')).toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: 'Position in track' })).toBeEnabled();
+  });
+
+  it('ignores a length that is not a number yet', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'readyState', 'get').mockReturnValue(1);
+    vi.spyOn(HTMLMediaElement.prototype, 'duration', 'get').mockReturnValue(Infinity);
+    render(<AudioPlayer />);
+    open();
+    expect(screen.getByRole('slider', { name: 'Position in track' })).toBeDisabled();
+  });
+
   it('seeks when the bar is moved', () => {
     render(<AudioPlayer />);
     open();

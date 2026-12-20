@@ -59,8 +59,10 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
       audio.onended = () => {
         setIsPlaying(false);
       };
-      // Reset duration when track changes
-      setDuration(0);
+      // A new track starts at 0. The browser may have read the file's length
+      // before this ran (the <audio> in the server HTML loads before
+      // hydration), in which case loadedmetadata has already fired.
+      setDuration(audio.readyState >= 1 && Number.isFinite(audio.duration) ? audio.duration : 0);
       setCurrentTime(0);
     }
   }, [currentTrackIndex]);
