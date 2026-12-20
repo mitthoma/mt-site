@@ -4,6 +4,7 @@ import { getNow } from '@/lib/now';
 import { projects, projectUrl } from '@/content/work';
 import { COMING_SOON } from '@/lib/comingSoon';
 import { utcDay } from '@/lib/dates';
+import { SITE_URL } from '@/lib/site';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // Only the home address is listed while the rest of the site is hidden.
