@@ -10,17 +10,28 @@ Source for [mitchell-codes.com](https://mitchell-codes.com). A personal site: wh
 - Resend for the contact form
 - Node 24 (see `.nvmrc`)
 
-## Running it
+## Development
+
+Node 24 (`.nvmrc`). Then:
 
 ```bash
-npm ci
-npm run dev       # http://localhost:3000
-npm run lint
-npx tsc --noEmit
-npm run build
+npm ci                    # install
+npm run dev               # http://localhost:3000
+npm run lint              # eslint (next lint)
+npm run typecheck         # tsc --noEmit
+npm test                  # unit tests (vitest), once
+npm run test:watch        # unit tests, re-run on save
+npm run test:coverage     # unit tests with coverage, report in coverage/
+npm run test:e2e:install  # once: the Chromium that Playwright drives
+npm run test:e2e          # e2e (playwright): builds, starts the production server, runs e2e/
+npm run build             # production build
 ```
 
-CI runs lint, typecheck and build on every pull request.
+`npm run test:e2e` builds first. If you already have a build, `E2E_SKIP_BUILD=1 npm run test:e2e` skips that step. A server already running on port 3100 gets reused.
+
+Unit tests sit next to the code they test (`*.test.ts(x)` in `src/`), with shared helpers in `test/`. E2E specs are in `e2e/`. The e2e tests never send email: the form's tests answer `/api/contact` in the browser, and the API tests only take paths that stop before Resend.
+
+CI (`.github/workflows/ci.yml`) runs Lint, Typecheck, Unit tests, E2E and Build on every pull request and on `main`, plus an advisory `npm audit` of production dependencies. The branch rules for `main` are in `.github/rulesets/main.json`.
 
 ## Environment
 

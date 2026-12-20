@@ -15,12 +15,24 @@ This is the source for [mitchell-codes.com](https://mitchell-codes.com), Mitchel
 ```bash
 npm ci
 npm run lint          # eslint (next lint)
-npx tsc --noEmit      # typecheck
+npm run typecheck     # tsc --noEmit
+npm test              # unit tests (vitest)
+npm run test:coverage # unit tests with coverage
+npm run test:e2e      # e2e (playwright) against the production build
 npm run build         # must pass before any push
 npm run dev           # http://localhost:3000
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint → typecheck → build on every PR and on `main`.
+CI (`.github/workflows/ci.yml`) runs five jobs on every PR and on `main`: Lint, Typecheck, Unit tests, E2E, Build. All five are required checks on `main` (`.github/rulesets/main.json`). A sixth, `Dependency audit (prod)`, is advisory.
+
+## Tests
+
+- Unit tests are **vitest**. They live next to the code (`src/**/*.test.ts(x)`); shared helpers are in `test/`. Node is the default environment; a file that needs the DOM starts with `// @vitest-environment jsdom` and uses Testing Library.
+- E2E tests are **Playwright**, in `e2e/`, run against `next build` + `next start` on desktop and phone viewports. Every test fails on any console error or uncaught page error.
+- Every change needs tests: new behaviour gets unit tests, a new page or user flow gets an e2e spec. Do not skip or weaken a test to get green; fix the code or the test.
+- Mock at the boundary: Resend is mocked in unit tests; e2e answers `/api/contact` with `page.route` and serves silent audio in place of the tracks. Nothing in the test suite sends email.
+- Coverage thresholds in `vitest.config.ts` guard against regressions. Raise them when coverage goes up; do not lower them to pass.
+- The visualizer's pieces are tested for running cleanly and drawing the same way every time, not for how they look. Visual changes still need the owner's eyes.
 
 ## Source of truth for copy
 
@@ -40,7 +52,7 @@ Positioning line used everywhere: **Senior Full-Stack & AI Engineer — agentic 
 
 ## Agent rules
 
-- Branch from fresh `main` as `site-agent/<short-slug>`. Build must pass locally before pushing.
+- Branch from fresh `main` as `site-agent/<short-slug>`. Lint, typecheck, unit tests and build must pass locally before pushing.
 - Open a PR for every change. Do not merge. Mitchell merges from his morning review. (Content-only PRs — MDX, copy, data files — may be set to auto-merge once CI is green, only when the maintainer has enabled that policy.)
 - PR description: what changed, why (tie to a backlog item or an audit finding), how to verify, screenshot or preview note for anything visual, Lighthouse before/after when layout is touched.
 - Labels: `site-agent` on every agent PR/issue; `content-only` when it only touches copy/MDX/data; `audit` for findings.
@@ -59,4 +71,3 @@ Positioning line used everywhere: **Senior Full-Stack & AI Engineer — agentic 
 ## Known debt
 
 - The contact rate limit is per serverless instance, not global. Move it to a shared store if the form gets real abuse.
-- `styled-components` and `animejs` are still in `package.json` but nothing in `src/` imports them.
