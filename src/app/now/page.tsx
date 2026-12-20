@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SITE_URL, formatDate } from '@/lib/blog';
 import { getNow } from '@/lib/now';
+import { SITE_IMAGE } from '@/lib/og';
 import { renderMdx } from '@/lib/mdx';
 import styles from '../blog/blog.module.css';
 
@@ -18,11 +19,13 @@ export const metadata: Metadata = {
     url: `${SITE_URL}/now`,
     title: `${TITLE} · Mitchell Thomas`,
     description: DESCRIPTION,
+    images: [SITE_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
     title: `${TITLE} · Mitchell Thomas`,
     description: DESCRIPTION,
+    images: [SITE_IMAGE],
   },
 };
 

@@ -1,8 +1,17 @@
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
+import { clientIp, createRateLimiter } from '@/lib/rateLimit';
 
 const MAX = { name: 100, email: 254, message: 5000 } as const;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Bot checks. The form sends how long it was open (`elapsed`, ms) and a field
+// people never see (`contact_ref`). Kept in step with ContactSection.tsx.
+const MIN_ELAPSED_MS = 3000;
+const HONEYPOT = 'contact_ref';
+
+// 5 sends per IP per 10 minutes, per serverless instance (see rateLimit.ts).
+const limited = createRateLimiter(5, 10 * 60 * 1000);
 
 function escapeHtml(s: string) {
   return s
@@ -22,6 +31,14 @@ function getResend() {
 }
 
 export async function POST(request: Request) {
+  const rate = limited(clientIp(request.headers));
+  if (!rate.ok) {
+    return NextResponse.json(
+      { error: 'Too many messages from your connection. Give it a few minutes and try again.' },
+      { status: 429, headers: { 'Retry-After': String(rate.retryAfter) } }
+    );
+  }
+
   const resend = getResend();
   if (!resend) {
     console.error('Contact form: RESEND_API_KEY is not set');
@@ -35,7 +52,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
-  const { name, email, message } = (body ?? {}) as Record<string, unknown>;
+  const fields = (body ?? {}) as Record<string, unknown>;
+  const { name, email, message, elapsed } = fields;
+
+  // A bot filled the hidden field or sent faster than a person can type.
+  // Answer as if it worked so it has nothing to tune against; send nothing.
+  const trap = fields[HONEYPOT];
+  if (typeof trap === 'string' && trap.trim() !== '') {
+    return NextResponse.json({ success: true, id: null });
+  }
+  if (typeof elapsed !== 'number' || !Number.isFinite(elapsed)) {
+    return NextResponse.json({ error: 'Please reload the page and try again.' }, { status: 400 });
+  }
+  if (elapsed < MIN_ELAPSED_MS) {
+    return NextResponse.json({ success: true, id: null });
+  }
+
   if (
     typeof name !== 'string' || typeof email !== 'string' || typeof message !== 'string' ||
     !name.trim() || !email.trim() || !message.trim() ||

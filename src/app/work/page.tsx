@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SITE_URL, projects } from '@/content/work';
+import { SITE_IMAGE } from '@/lib/og';
 import styles from './work.module.css';
 
 const TITLE = 'Work';
@@ -11,8 +12,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: '/work' },
-  openGraph: { type: 'website', url: `${SITE_URL}/work`, title: `${TITLE} · Mitchell Thomas`, description: DESCRIPTION },
-  twitter: { card: 'summary_large_image', title: `${TITLE} · Mitchell Thomas`, description: DESCRIPTION },
+  openGraph: { type: 'website', url: `${SITE_URL}/work`, title: `${TITLE} · Mitchell Thomas`, description: DESCRIPTION, images: [SITE_IMAGE] },
+  twitter: { card: 'summary_large_image', title: `${TITLE} · Mitchell Thomas`, description: DESCRIPTION, images: [SITE_IMAGE] },
 };
 
 export default function WorkIndex() {

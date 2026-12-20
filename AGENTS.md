@@ -4,9 +4,10 @@ This is the source for [mitchell-codes.com](https://mitchell-codes.com), Mitchel
 
 ## Stack
 
-- Next.js 14 (App Router), React 18, TypeScript
-- Tailwind + a few `styled-components`; custom motion with `animejs` and `lenis`
-- Contact form → `src/app/api/contact/route.ts` → Resend (`RESEND_API_KEY`)
+- Next.js 15.5 (App Router), React 18, TypeScript
+- Tailwind and CSS modules; smooth scrolling with `lenis`
+- MDX content (`src/content/`) for `/blog`, `/now` and the `/work` write-ups
+- Contact form → `src/app/api/contact/route.ts` → Resend (`RESEND_API_KEY`); honeypot, time-to-submit check and an in-memory per-IP rate limit (`src/lib/rateLimit.ts`)
 - Node 24 (`engines.node`, `.nvmrc`); deploys on Vercel from `main`
 
 ## Commands
@@ -48,15 +49,14 @@ Positioning line used everywhere: **Senior Full-Stack & AI Engineer — agentic 
 - Commits end with a `Co-Authored-By: Claude …` trailer.
 - GitHub access from agent sessions is REST-only: use `gh api repos/mitthoma/mt-site/...` (not `gh pr list`, which needs GraphQL).
 
-## Content model (being added)
+## Content model
 
 - `/blog` — MDX posts in `src/content/blog/`, with listing, RSS, and OG images. Weekly technical posts publish here first.
-- `/work/<slug>` — one case-study page per shipped project: problem, architecture, failure modes, numbers, repo link.
-- `/now` — one paragraph, updated weekly: building, learning, looking for.
+- `/work/<slug>` — one case-study page per shipped project (`src/content/work/`): problem, architecture, failure modes, numbers, repo link.
+- `/now` — `src/content/now.mdx`, one paragraph each, updated weekly: building, learning, looking for.
+- Pages that set their own `openGraph`/`twitter` metadata must include `SITE_IMAGE` from `src/lib/og.ts` (or have their own `opengraph-image.tsx`); Next replaces those keys rather than merging them.
 
-## Known debt (tracked as issues)
+## Known debt
 
-- Dependency vulnerabilities on Next 14.2.5; upgrade path to 14.2.x latest → 15.
-- `public/fonts` (37 MB) is unreferenced and includes trial/personal-use licensed files; `public/audio` ships 9 tracks, 4 are used.
-- Contact route has no rate limiting or bot protection.
-- Hero has no `<h1>`; metadata lacks OG/Twitter/canonical/sitemap/robots/structured data.
+- The contact rate limit is per serverless instance, not global. Move it to a shared store if the form gets real abuse.
+- `styled-components` and `animejs` are still in `package.json` but nothing in `src/` imports them.

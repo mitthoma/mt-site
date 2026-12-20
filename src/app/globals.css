@@ -271,7 +271,7 @@ section {
 .mc-idx {
   font-size: 0.6rem;
   letter-spacing: 0.16em;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--muted);
 }
 .mc-ctl:hover .mc-idx,
 .mc-ctl.is-active .mc-idx { color: var(--amber); }

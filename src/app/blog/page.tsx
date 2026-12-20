@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BLOG_DESCRIPTION, BLOG_TITLE, SITE_URL, formatDate, getAllPosts } from '@/lib/blog';
+import { SITE_IMAGE } from '@/lib/og';
 import styles from './blog.module.css';
 
 export const metadata: Metadata = {
@@ -15,6 +16,13 @@ export const metadata: Metadata = {
     url: `${SITE_URL}/blog`,
     title: BLOG_TITLE,
     description: BLOG_DESCRIPTION,
+    images: [SITE_IMAGE],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: BLOG_TITLE,
+    description: BLOG_DESCRIPTION,
+    images: [SITE_IMAGE],
   },
 };
 
