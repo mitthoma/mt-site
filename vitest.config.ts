@@ -30,6 +30,10 @@ export default defineConfig({
         'src/app/**/opengraph-image.tsx',
         'src/**/*.d.ts',
       ],
+      // Two points under what the suite reached when these were set (lines
+      // 96.6, statements 95.1, functions 96.6, branches 91.7). Raise them as
+      // coverage grows; do not lower them to get a change through.
+      thresholds: { lines: 94, statements: 93, functions: 94, branches: 89 },
     },
   },
 });
