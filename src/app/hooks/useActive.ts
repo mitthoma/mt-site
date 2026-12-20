@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type RefObject } from 'react';
+import { REDUCED_MOTION_QUERY } from '@/lib/motion';
 
 /**
  * True only while `ref` is in (or near) the viewport AND the tab is visible
@@ -35,7 +36,7 @@ export function useActive(ref: RefObject<Element | null>, rootMargin = '200px'):
   }, []);
 
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mq = window.matchMedia(REDUCED_MOTION_QUERY);
     const onChange = () => setReduced(mq.matches);
     onChange();
     mq.addEventListener('change', onChange);
@@ -43,8 +44,4 @@ export function useActive(ref: RefObject<Element | null>, rootMargin = '200px'):
   }, []);
 
   return visible && tabVisible && !reduced;
-}
-
-export function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

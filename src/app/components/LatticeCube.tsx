@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from 'react';
+import { prefersReducedMotion } from '@/lib/motion';
 import styles from './LatticeCube.module.css';
 
 /**
@@ -207,7 +208,7 @@ export default function LatticeCube() {
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = prefersReducedMotion();
     if (still) return;
 
     let raf = 0;

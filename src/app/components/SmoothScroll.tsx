@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Lenis from 'lenis';
+import { prefersReducedMotion } from '@/lib/motion';
 
 /**
  * Smooth wheel scrolling on pointer devices only.
@@ -14,7 +15,7 @@ import Lenis from 'lenis';
 export default function SmoothScroll() {
   useEffect(() => {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = prefersReducedMotion();
     if (coarse || reduced) return;
 
     const lenis = new Lenis({

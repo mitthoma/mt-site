@@ -2,7 +2,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REDUCED, mockIntersectionObserver, mockMatchMedia, setVisibility } from '../../../test/dom';
-import { prefersReducedMotion, useActive } from './useActive';
+import { useActive } from './useActive';
 
 afterEach(() => {
   setVisibility('visible');
@@ -76,14 +76,5 @@ describe('useActive', () => {
     expect(io.instances[0].disconnect).toHaveBeenCalled();
     expect(remove).toHaveBeenCalledWith('visibilitychange', expect.any(Function));
     expect(mm.listenerCount(REDUCED)).toBe(0);
-  });
-});
-
-describe('prefersReducedMotion', () => {
-  it('reads the media query', () => {
-    mockMatchMedia([REDUCED]);
-    expect(prefersReducedMotion()).toBe(true);
-    mockMatchMedia([]);
-    expect(prefersReducedMotion()).toBe(false);
   });
 });

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import { prefersReducedMotion, useActive } from '../hooks/useActive';
+import { prefersReducedMotion } from '@/lib/motion';
+import { useActive } from '../hooks/useActive';
 import styles from './MiniTerminal.module.css';
 
 interface MiniTerminalProps {

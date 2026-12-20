@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from '@/lib/motion';
 
 /**
  * A label that decrypts left to right when its control is hovered or focused:
@@ -21,7 +22,7 @@ export default function Decode({ text, active }: { text: string; active: boolean
 
   useEffect(() => {
     if (!active) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (prefersReducedMotion()) return;
     let frame = 0;
     const total = Math.ceil(text.length * PER_CHAR) + 4;
     timer.current = setInterval(() => {
