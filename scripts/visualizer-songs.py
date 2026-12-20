@@ -12,7 +12,7 @@ reacting to every kick.
     python3 scripts/visualizer-songs.py
 
 Writes src/app/components/visualizer/songs.ts. Run it again whenever a track
-in SpotifyPlayer.tsx changes.
+in src/app/components/playlist.ts changes.
 """
 
 import base64
@@ -24,7 +24,7 @@ import subprocess
 import numpy as np
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
-PLAYER = os.path.join(ROOT, "src", "app", "components", "SpotifyPlayer.tsx")
+PLAYER = os.path.join(ROOT, "src", "app", "components", "playlist.ts")
 OUT = os.path.join(ROOT, "src", "app", "components", "visualizer", "songs.ts")
 SR = 22050
 RATE = 8  # readings a second

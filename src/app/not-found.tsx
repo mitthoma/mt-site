@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { GITHUB_URL } from '@/lib/site';
 import styles from './blog/blog.module.css';
 
 export const metadata: Metadata = {
@@ -31,7 +32,7 @@ export default function NotFound() {
             Now
           </Link>
           <a
-            href="https://github.com/mitthoma"
+            href={GITHUB_URL}
             className={styles.navLink}
             target="_blank"
             rel="noopener noreferrer"

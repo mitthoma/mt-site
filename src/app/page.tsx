@@ -4,14 +4,15 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import HomeBanner from "./components/HomeBanner";
 import { AnimatedBorderLink, AnimatedBorderButton } from "./components/AnimatedBorder";
+import { GITHUB_URL, LINKEDIN_URL } from "@/lib/site";
 
 // Lazy load below-the-fold components
 const AboutSection = dynamic(() => import("./components/AboutSection"));
-const BrutalistProjects = dynamic(() => import("./components/BrutalistProjects"));
+const WorkSection = dynamic(() => import("./components/WorkSection"));
 const Resume = dynamic(() => import("./components/Resume"));
 const ContactSection = dynamic(() => import("./components/ContactSection"));
 const Copyright = dynamic(() => import("./components/Copyright"));
-const AudioPlayer = dynamic(() => import("./components/SpotifyPlayer"));
+const MusicPlayer = dynamic(() => import("./components/MusicPlayer"));
 
 export default function Home() {
   const [isMusicPlayerOpen, setIsMusicPlayerOpen] = useState(false);
@@ -35,7 +36,7 @@ export default function Home() {
       <main id="content">
         <HomeBanner />
         <AboutSection />
-        <BrutalistProjects />
+        <WorkSection />
         <Resume />
         <ContactSection />
         <Copyright />
@@ -57,14 +58,14 @@ export default function Home() {
           <p className="mc-hd">mitchell@localhost:~$ ls ./nav</p>
           <AnimatedBorderLink href="/work" external={false}>Work</AnimatedBorderLink>
           <AnimatedBorderLink href="/now" external={false}>Now</AnimatedBorderLink>
-          <AnimatedBorderLink href="https://github.com/mitthoma">GitHub</AnimatedBorderLink>
-          <AnimatedBorderLink href="https://linkedin.com/in/mitchellthecoder">LinkedIn</AnimatedBorderLink>
+          <AnimatedBorderLink href={GITHUB_URL}>GitHub</AnimatedBorderLink>
+          <AnimatedBorderLink href={LINKEDIN_URL}>LinkedIn</AnimatedBorderLink>
           <AnimatedBorderButton onClick={handleMusicClick}>Music produced by me</AnimatedBorderButton>
         </div>
       )}
 
       {/* Audio Player */}
-      <AudioPlayer 
+      <MusicPlayer 
         expandedFromMenu={isMusicPlayerOpen} 
         onClose={handleCloseMusicPlayer}
       />

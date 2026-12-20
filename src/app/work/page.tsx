@@ -1,20 +1,20 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SITE_URL, projects } from '@/content/work';
-import { SITE_IMAGE } from '@/lib/og';
+import { projects } from '@/content/work';
+import { sectionMetadata } from '@/lib/og';
+import { GITHUB_URL } from '@/lib/site';
 import styles from './work.module.css';
 
 const TITLE = 'Work';
 const DESCRIPTION =
   'Three projects I build in public: a daily scan of which well-known websites accept a post-quantum key exchange, a runner that gives one coding agent one issue and logs what it cost, and a map of U.S. data centers with federal figures for the counties around them.';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = sectionMetadata({
+  path: '/work',
   title: TITLE,
+  shareTitle: `${TITLE} · Mitchell Thomas`,
   description: DESCRIPTION,
-  alternates: { canonical: '/work' },
-  openGraph: { type: 'website', url: `${SITE_URL}/work`, title: `${TITLE} · Mitchell Thomas`, description: DESCRIPTION, images: [SITE_IMAGE] },
-  twitter: { card: 'summary_large_image', title: `${TITLE} · Mitchell Thomas`, description: DESCRIPTION, images: [SITE_IMAGE] },
-};
+});
 
 export default function WorkIndex() {
   return (
@@ -41,7 +41,7 @@ export default function WorkIndex() {
         <footer className={styles.foot}>
           <Link href="/">Home</Link>
           <Link href="/now">Now</Link>
-          <a href="https://github.com/mitthoma" target="_blank" rel="noopener noreferrer">
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
             GitHub
           </a>
         </footer>

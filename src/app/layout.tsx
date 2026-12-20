@@ -6,6 +6,7 @@ import "./globals.css";
 import SmoothScroll from "./components/SmoothScroll";
 import Logo from "./components/Logo";
 import Field from "./components/Field";
+import { GITHUB_URL, LINKEDIN_URL, MEDIUM_URL, SITE_URL } from "@/lib/site";
 
 
 const inter = Inter({ 
@@ -44,7 +45,6 @@ const displayFont = localFont({
   fallback: ['ui-sans-serif', 'system-ui', 'sans-serif'],
 });
 
-const SITE_URL = "https://mitchell-codes.com";
 const TITLE = "Mitchell Thomas — Senior Full-Stack & AI Engineer";
 const DESCRIPTION =
   "Senior full-stack and AI engineer. I run coding agents on real projects, review what they produce and publish the numbers. Node and TypeScript first.";
@@ -154,9 +154,9 @@ export default function RootLayout({
               description: DESCRIPTION,
               alumniOf: { "@type": "CollegeOrUniversity", name: "Indiana University Bloomington" },
               sameAs: [
-                "https://github.com/mitthoma",
-                "https://linkedin.com/in/mitchellthecoder",
-                "https://mitchellthecoder.medium.com",
+                GITHUB_URL,
+                LINKEDIN_URL,
+                MEDIUM_URL,
               ],
               knowsAbout: [
                 "Agentic systems",
@@ -177,7 +177,7 @@ export default function RootLayout({
         <Field />
         <SmoothScroll />
         <Logo />
-        {/* AudioPlayer is mounted by the home page (src/app/page.tsx), which owns its
+        {/* MusicPlayer is mounted by the home page (src/app/page.tsx), which owns its
             open/close state for the mobile menu. Mounting it here too produced two
             <audio> elements and duplicate controls in the tab order (issue #12). */}
         {children}

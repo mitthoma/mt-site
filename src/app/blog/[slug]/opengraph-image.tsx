@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
-import { formatDate, getAllPosts, getPost } from '@/lib/blog';
+import { getAllPosts, getPost } from '@/lib/blog';
+import { formatDay } from '@/lib/dates';
 
 export const alt = 'Mitchell Thomas — blog post';
 export const size = { width: 1200, height: 630 };
@@ -14,7 +15,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const post = getPost(slug);
   const title = post?.title ?? 'Blog';
   const subtitle = post?.description ?? '';
-  const date = post ? formatDate(post.date) : '';
+  const date = post ? formatDay(post.date) : '';
 
   return new ImageResponse(
     (

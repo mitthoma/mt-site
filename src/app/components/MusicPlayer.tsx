@@ -3,24 +3,19 @@
 import { useState, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { listenTo } from './visualizer/audio';
+import { AnimatedBorderButton } from './AnimatedBorder';
+import { PLAYLIST, formatClock } from './playlist';
+import styles from './MusicPlayer.module.css';
 
 // The scene is only fetched the first time someone opens it.
 const Visualizer = dynamic(() => import('./visualizer/Visualizer'), { ssr: false });
-import { AnimatedBorderButton } from './AnimatedBorder';
-import styles from './SpotifyPlayer.module.css';
 
-interface Track {
-  title: string;
-  artist: string;
-  src: string;
-}
-
-interface AudioPlayerProps {
+interface MusicPlayerProps {
   expandedFromMenu?: boolean;
   onClose?: () => void;
 }
 
-export default function AudioPlayer({ expandedFromMenu = false, onClose }: AudioPlayerProps = {}) {
+export default function MusicPlayer({ expandedFromMenu = false, onClose }: MusicPlayerProps = {}) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isVisualizerOpen, setIsVisualizerOpen] = useState(false);
@@ -34,17 +29,8 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
   const [duration, setDuration] = useState(0);
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
   const audioRef = useRef<HTMLAudioElement>(null);
-  
-  // Add all your tracks here - put audio files in /public/audio/ folder
-  const playlist: Track[] = [
-    { title: "Sentient", artist: "Mitchell Thomas", src: "/audio/track2.m4a" },
-    { title: "Neocortex", artist: "Mitchell Thomas", src: "/audio/track1.m4a" },
-    { title: "Terminal", artist: "Mitchell Thomas", src: "/audio/track4.mp3" },
-    { title: "Death's End", artist: "Mitchell Thomas", src: "/audio/track6.mp3" },
 
-  ];
-  
-  const currentTrack = playlist[currentTrackIndex];
+  const currentTrack = PLAYLIST[currentTrackIndex];
 
   useEffect(() => {
     if (audioRef.current) {
@@ -55,21 +41,37 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
       audio.ontimeupdate = () => {
         setCurrentTime(audio.currentTime);
       };
-      // Reset duration when track changes
-      setDuration(0);
+      // Without this the player kept showing Pause after a song finished.
+      audio.onended = () => {
+        setIsPlaying(false);
+      };
+      // A new track starts at 0. The browser may have read the file's length
+      // before this ran (the <audio> in the server HTML loads before
+      // hydration), in which case loadedmetadata has already fired.
+      setDuration(audio.readyState >= 1 && Number.isFinite(audio.duration) ? audio.duration : 0);
       setCurrentTime(0);
     }
   }, [currentTrackIndex]);
+
+  // play() is refused when a file cannot load or the browser blocks it. The
+  // player then goes back to Play instead of showing Pause over silence, and
+  // the refusal is not left as an uncaught promise rejection.
+  const startPlaying = (audio: HTMLAudioElement) => {
+    setIsPlaying(true);
+    audio.play()?.catch(() => {
+      if (audioRef.current === audio) setIsPlaying(false);
+    });
+  };
 
   const handlePlayPause = () => {
     if (audioRef.current) {
       const audio = audioRef.current;
       if (isPlaying) {
         audio.pause();
+        setIsPlaying(false);
       } else {
-        audio.play();
+        startPlaying(audio);
       }
-      setIsPlaying(!isPlaying);
     }
   };
 
@@ -80,29 +82,19 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
       setCurrentTime(0);
       // Auto-play the new track
       setTimeout(() => {
-        if (audioRef.current) {
-          audioRef.current.play();
-          setIsPlaying(true);
-        }
+        if (audioRef.current) startPlaying(audioRef.current);
       }, 100);
     }
   };
 
   const nextTrack = () => {
-    const nextIndex = (currentTrackIndex + 1) % playlist.length;
+    const nextIndex = (currentTrackIndex + 1) % PLAYLIST.length;
     selectTrack(nextIndex);
   };
 
   const previousTrack = () => {
-    const prevIndex = currentTrackIndex === 0 ? playlist.length - 1 : currentTrackIndex - 1;
+    const prevIndex = currentTrackIndex === 0 ? PLAYLIST.length - 1 : currentTrackIndex - 1;
     selectTrack(prevIndex);
-  };
-
-  const formatTime = (seconds: number) => {
-    if (!seconds || isNaN(seconds)) return '0:00';
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -125,7 +117,7 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
               <span className={styles.headTitle}>
                 <i className={`${styles.headLed} ${isPlaying ? styles.headLedOn : ''}`} aria-hidden="true" />
                 Produced by me
-                <span className={styles.headCount}>{playlist.length} tracks</span>
+                <span className={styles.headCount}>{PLAYLIST.length} tracks</span>
               </span>
               <button
                 type="button"
@@ -180,12 +172,12 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
                 onChange={handleSeek}
                 disabled={!duration}
                 aria-label="Position in track"
-                aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
+                aria-valuetext={`${formatClock(currentTime)} of ${formatClock(duration)}`}
                 style={{ ['--p' as string]: `${progress}%` }}
               />
               <div className={styles.times}>
-                <span>{formatTime(currentTime)}</span>
-                <span>{formatTime(duration)}</span>
+                <span>{formatClock(currentTime)}</span>
+                <span>{formatClock(duration)}</span>
               </div>
             </div>
 
@@ -207,7 +199,7 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
             </button>
 
             <ol className={`${styles.list} custom-scrollbar`}>
-              {playlist.map((track, index) => {
+              {PLAYLIST.map((track, index) => {
                 const current = index === currentTrackIndex;
                 return (
                   <li key={track.src}>
@@ -250,7 +242,7 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
         title={currentTrack.title}
         artist={currentTrack.artist}
         trackNumber={currentTrackIndex + 1}
-        trackCount={playlist.length}
+        trackCount={PLAYLIST.length}
         currentTime={currentTime}
         duration={duration}
         onPlayPause={handlePlayPause}

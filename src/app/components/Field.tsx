@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from 'react';
+import { prefersReducedMotion } from '@/lib/motion';
 
 /**
  * The lattice field behind every page: a grid of fine cross marks, barely
@@ -16,7 +17,7 @@ export default function Field() {
     const el = ref.current;
     if (!el) return;
     if (!window.matchMedia('(pointer: fine)').matches) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (prefersReducedMotion()) return;
 
     let raf = 0;
     let x = 0;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from '@/lib/motion';
 import { useActive } from '../hooks/useActive';
 import styles from './MiniTerminal.module.css';
 
@@ -27,7 +28,11 @@ export default function MiniTerminal({ codeLines, title = "terminal" }: MiniTerm
   const rootRef = useRef<HTMLDivElement>(null);
   const active = useActive(rootRef);
   const [state, setState] = useState<{ line: number; char: number }>({ line: 0, char: 0 });
-  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Read after mount, not during render: the server cannot know, and reading it
+  // during render made the first client render differ from the server HTML
+  // (a hydration error) for anyone with reduced motion on.
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => setReduced(prefersReducedMotion()), []);
 
   useEffect(() => {
     if (!active) return;

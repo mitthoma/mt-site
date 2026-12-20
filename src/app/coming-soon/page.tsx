@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { GITHUB_URL, LINKEDIN_URL } from '@/lib/site';
 import styles from '../blog/blog.module.css';
 
 export const metadata: Metadata = {
@@ -21,7 +22,7 @@ export default function ComingSoon() {
         </p>
         <nav className={styles.footer} aria-label="Elsewhere">
           <a
-            href="https://github.com/mitthoma"
+            href={GITHUB_URL}
             className={styles.navLink}
             target="_blank"
             rel="noopener noreferrer"
@@ -29,7 +30,7 @@ export default function ComingSoon() {
             GitHub
           </a>
           <a
-            href="https://linkedin.com/in/mitchellthecoder"
+            href={LINKEDIN_URL}
             className={styles.navLink}
             target="_blank"
             rel="noopener noreferrer"

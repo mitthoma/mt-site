@@ -1,36 +1,26 @@
 /**
- * Showcase projects ("missions") for the Selected Work section and /work/<slug>.
- *
- * Only real, public, running systems get `status: 'operational'` and a `href`.
- * Everything else renders as launch-pending — no fake links, no fake numbers.
+ * The project cards in the home page's Selected work section: a name, one
+ * line on what it does, the stack, and the lines typed into the card's
+ * terminal. Each card links to its /work/<slug> page (src/content/work/).
  */
 
-export type MissionStatus = 'operational' | 'in-flight' | 'pending';
-
-export interface Mission {
-  /** MISSION_001 … */
-  mission: string;
-  codename: string;
-  /** one-line role of the system */
+export interface WorkCard {
+  /** shown as the card title; the same as the project's name on /work */
+  name: string;
+  /** one line on what the system does */
   role: string;
   tech: string;
-  /** build window or ship year, shown in the card corner */
-  window: string;
-  status: MissionStatus;
-  /** set when /work/<slug> exists (a mission brief may be published before the system is operational) */
-  href?: string;
+  /** the /work/<slug> page */
+  href: string;
   /** lines typed into the card's mini terminal */
   terminal: string[];
 }
 
-export const missions: Mission[] = [
+export const workCards: WorkCard[] = [
   {
-    mission: 'MISSION_001',
-    codename: 'Post-Quantum Tracker',
+    name: 'Post-Quantum Tracker',
     role: 'A daily public scan of well-known websites: which ones accept a post-quantum key exchange, by name, with every result committed to git.',
     tech: 'TypeScript, Node 24, Next.js, GitHub Actions',
-    window: '2026',
-    status: 'operational',
     href: '/work/pq-tracker',
     terminal: [
       '$ node scanner/scan.ts --host www.chase.com github.com',
@@ -42,12 +32,9 @@ export const missions: Mission[] = [
     ],
   },
   {
-    mission: 'MISSION_002',
-    codename: 'nightshift',
+    name: 'nightshift',
     role: 'Runs one coding agent per issue against a real repo. Pull requests only, a person merges, and every run is logged in public with what it cost.',
     tech: 'TypeScript, GitHub Actions, Claude Code, OIDC',
-    window: '2026',
-    status: 'operational',
     href: '/work/nightshift',
     terminal: [
       '$ gh workflow run nightshift.yml -f issue=10',
@@ -59,12 +46,9 @@ export const missions: Mission[] = [
     ],
   },
   {
-    mission: 'MISSION_003',
-    codename: 'Data Centers Near Me',
+    name: 'Data Centers Near Me',
     role: 'A map of every mapped U.S. data center, and how the counties around them compare with the rest on sixteen measures from federal sources.',
     tech: 'TypeScript, Next.js, MapLibre, Python, GitHub Actions',
-    window: '2026',
-    status: 'operational',
     href: '/work/datacentersnearme',
     terminal: [
       '$ node scripts/refresh-check.mjs',
@@ -77,12 +61,9 @@ export const missions: Mission[] = [
     ],
   },
   {
-    mission: 'MISSION_004',
-    codename: 'Grounded',
+    name: 'Grounded',
     role: 'Answers questions about these projects using only exact quotes from their own docs, each shown in its source. Declines when the docs do not say.',
     tech: 'TypeScript, Node.js, PostgreSQL with pgvector, Nuxt, Jest',
-    window: '2026',
-    status: 'operational',
     href: '/work/grounded',
     terminal: [
       '> What does nightshift cost per merged change?',
@@ -95,5 +76,3 @@ export const missions: Mission[] = [
     ],
   },
 ];
-
-export const operationalMissions = missions.filter((m) => m.status === 'operational');

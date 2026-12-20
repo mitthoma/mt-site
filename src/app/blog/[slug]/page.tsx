@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { SITE_URL, formatDate, getAllPosts, getPost, postUrl } from '@/lib/blog';
+import { getAllPosts, getPost, postUrl } from '@/lib/blog';
+import { formatDay } from '@/lib/dates';
 import { renderMdx } from '@/lib/mdx';
+import { SITE_URL, sourceFile } from '@/lib/site';
 import styles from '../blog.module.css';
 
 interface Params {
@@ -78,7 +80,7 @@ export default async function BlogPost({ params }: { params: Promise<Params> }) 
             <h1 className={styles.title}>{post.title}</h1>
             {post.description && <p className={styles.lede}>{post.description}</p>}
             <p className={styles.meta}>
-              <time dateTime={post.date}>{formatDate(post.date)}</time> · {post.readingMinutes} min read
+              <time dateTime={post.date}>{formatDay(post.date)}</time> · {post.readingMinutes} min read
               {post.tags.length > 0 && (
                 <span className={styles.tags}>
                   {post.tags.map((t) => (
@@ -99,7 +101,7 @@ export default async function BlogPost({ params }: { params: Promise<Params> }) 
             ← All posts
           </Link>
           <a
-            href={`https://github.com/mitthoma/mt-site/blob/main/src/content/blog/${post.slug}.mdx`}
+            href={sourceFile(`src/content/blog/${post.slug}.mdx`)}
             className={styles.navLink}
             target="_blank"
             rel="noopener noreferrer"

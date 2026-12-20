@@ -1,10 +1,10 @@
 import type { MetadataRoute } from 'next';
-import { SITE_URL, getAllPosts, postUrl } from '@/lib/blog';
+import { getAllPosts, postUrl } from '@/lib/blog';
 import { getNow } from '@/lib/now';
 import { projects, projectUrl } from '@/content/work';
 import { COMING_SOON } from '@/lib/comingSoon';
-
-export { SITE_URL };
+import { utcDay } from '@/lib/dates';
+import { SITE_URL } from '@/lib/site';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // Only the home address is listed while the rest of the site is hidden.
@@ -13,7 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }
 
   const posts = getAllPosts();
-  const latest = posts[0]?.date ? new Date(`${posts[0].date}T00:00:00Z`) : new Date();
+  const latest = posts[0]?.date ? utcDay(posts[0].date) : new Date();
   const now = getNow();
 
   return [
@@ -21,20 +21,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/blog`, lastModified: latest, changeFrequency: 'weekly', priority: 0.8 },
     {
       url: `${SITE_URL}/now`,
-      lastModified: new Date(`${now.updated}T00:00:00Z`),
+      lastModified: utcDay(now.updated),
       changeFrequency: 'weekly',
       priority: 0.6,
     },
     { url: `${SITE_URL}/work`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
     ...projects.map((p) => ({
       url: projectUrl(p.slug),
-      lastModified: new Date(`${p.updated}T00:00:00Z`),
+      lastModified: utcDay(p.updated),
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),
     ...posts.map((post) => ({
       url: postUrl(post.slug),
-      lastModified: new Date(`${post.date}T00:00:00Z`),
+      lastModified: utcDay(post.date),
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     })),

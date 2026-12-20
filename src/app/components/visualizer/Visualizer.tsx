@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { listenTo, wake } from './audio';
 import { INK, Song, moment } from './kit';
 import { pieceFor } from './pieces';
+import { formatClock } from '../playlist';
 import styles from './Visualizer.module.css';
 
 interface Props {
@@ -23,11 +24,6 @@ interface Props {
   onPrevious: () => void;
   onSeek: (seconds: number) => void;
 }
-
-const clock = (seconds: number) => {
-  if (!seconds || Number.isNaN(seconds)) return '0:00';
-  return `${Math.floor(seconds / 60)}:${Math.floor(seconds % 60).toString().padStart(2, '0')}`;
-};
 
 /** How long the controls stay after the last movement, while music is playing. */
 const CONTROLS_LINGER_MS = 2800;
@@ -244,7 +240,7 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
       </div>
 
       <div className={`${styles.seek} ${styles.fades}`}>
-        <span>{clock(currentTime)}</span>
+        <span>{formatClock(currentTime)}</span>
         <input
           type="range"
           min={0}
@@ -253,10 +249,10 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
           value={Math.min(currentTime, duration || 0)}
           onChange={(event) => onSeek(Number(event.target.value))}
           aria-label="Position in track"
-          aria-valuetext={`${clock(currentTime)} of ${clock(duration)}`}
+          aria-valuetext={`${formatClock(currentTime)} of ${formatClock(duration)}`}
           style={{ ['--played' as string]: `${duration ? (currentTime / duration) * 100 : 0}%` }}
         />
-        <span>{clock(duration)}</span>
+        <span>{formatClock(duration)}</span>
       </div>
     </div>
   );

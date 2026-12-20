@@ -1,29 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BLOG_DESCRIPTION, BLOG_TITLE, SITE_URL, formatDate, getAllPosts } from '@/lib/blog';
-import { SITE_IMAGE } from '@/lib/og';
+import { BLOG_DESCRIPTION, BLOG_TITLE, getAllPosts } from '@/lib/blog';
+import { formatDay } from '@/lib/dates';
+import { sectionMetadata } from '@/lib/og';
+import { GITHUB_URL, SITE_URL } from '@/lib/site';
 import styles from './blog.module.css';
 
+const section = sectionMetadata({ path: '/blog', title: 'Blog', shareTitle: BLOG_TITLE, description: BLOG_DESCRIPTION });
+
 export const metadata: Metadata = {
-  title: 'Blog',
-  description: BLOG_DESCRIPTION,
-  alternates: {
-    canonical: '/blog',
-    types: { 'application/rss+xml': `${SITE_URL}/blog/rss.xml` },
-  },
-  openGraph: {
-    type: 'website',
-    url: `${SITE_URL}/blog`,
-    title: BLOG_TITLE,
-    description: BLOG_DESCRIPTION,
-    images: [SITE_IMAGE],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: BLOG_TITLE,
-    description: BLOG_DESCRIPTION,
-    images: [SITE_IMAGE],
-  },
+  ...section,
+  alternates: { ...section.alternates, types: { 'application/rss+xml': `${SITE_URL}/blog/rss.xml` } },
 };
 
 export default function BlogIndex() {
@@ -36,7 +23,7 @@ export default function BlogIndex() {
         <nav className={styles.nav} aria-label="Blog">
           <Link href="/">← Home</Link>
           <a href="/blog/rss.xml">RSS</a>
-          <a href="https://github.com/mitthoma" target="_blank" rel="noopener noreferrer">
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
             GitHub
           </a>
         </nav>
@@ -51,7 +38,7 @@ export default function BlogIndex() {
               <li key={post.slug}>
                 <Link href={`/blog/${post.slug}`} className={styles.card}>
                   <span className={styles.cardIndex}>
-                    POST_{String(posts.length - i).padStart(3, '0')} · {formatDate(post.date)} ·{' '}
+                    POST_{String(posts.length - i).padStart(3, '0')} · {formatDay(post.date)} ·{' '}
                     {post.readingMinutes} min
                     {post.draft ? ' · DRAFT' : ''}
                   </span>

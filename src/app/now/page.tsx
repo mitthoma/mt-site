@@ -1,33 +1,22 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SITE_URL, formatDate } from '@/lib/blog';
+import { formatDay } from '@/lib/dates';
 import { getNow } from '@/lib/now';
-import { SITE_IMAGE } from '@/lib/og';
+import { sectionMetadata } from '@/lib/og';
 import { renderMdx } from '@/lib/mdx';
+import { GITHUB_URL, sourceFile } from '@/lib/site';
 import styles from '../blog/blog.module.css';
 
 const TITLE = 'Now';
 const DESCRIPTION =
   "What Mitchell Thomas is building, learning, and looking for right now. Updated weekly.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = sectionMetadata({
+  path: '/now',
   title: TITLE,
+  shareTitle: `${TITLE} · Mitchell Thomas`,
   description: DESCRIPTION,
-  alternates: { canonical: '/now' },
-  openGraph: {
-    type: 'website',
-    url: `${SITE_URL}/now`,
-    title: `${TITLE} · Mitchell Thomas`,
-    description: DESCRIPTION,
-    images: [SITE_IMAGE],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: `${TITLE} · Mitchell Thomas`,
-    description: DESCRIPTION,
-    images: [SITE_IMAGE],
-  },
-};
+});
 
 export default async function NowPage() {
   const now = getNow();
@@ -40,7 +29,7 @@ export default async function NowPage() {
         <nav className={styles.nav} aria-label="Now">
           <Link href="/">← Home</Link>
           <Link href="/work">Work</Link>
-          <a href="https://github.com/mitthoma" target="_blank" rel="noopener noreferrer">
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
             GitHub
           </a>
         </nav>
@@ -58,7 +47,7 @@ export default async function NowPage() {
           </a>
         </p>
         <p className={styles.meta}>
-          Updated <time dateTime={now.updated}>{formatDate(now.updated)}</time>
+          Updated <time dateTime={now.updated}>{formatDay(now.updated)}</time>
         </p>
         <div className={styles.body}>
           <Content />
@@ -68,7 +57,7 @@ export default async function NowPage() {
             ← Home
           </Link>
           <a
-            href="https://github.com/mitthoma/mt-site/blob/main/src/content/now.mdx"
+            href={sourceFile('src/content/now.mdx')}
             className={styles.navLink}
             target="_blank"
             rel="noopener noreferrer"
