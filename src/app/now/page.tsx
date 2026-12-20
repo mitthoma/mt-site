@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SITE_URL, formatDate } from '@/lib/blog';
+import { formatDate } from '@/lib/blog';
 import { getNow } from '@/lib/now';
 import { SITE_IMAGE } from '@/lib/og';
 import { renderMdx } from '@/lib/mdx';
+import { GITHUB_URL, SITE_URL, sourceFile } from '@/lib/site';
 import styles from '../blog/blog.module.css';
 
 const TITLE = 'Now';
@@ -40,7 +41,7 @@ export default async function NowPage() {
         <nav className={styles.nav} aria-label="Now">
           <Link href="/">← Home</Link>
           <Link href="/work">Work</Link>
-          <a href="https://github.com/mitthoma" target="_blank" rel="noopener noreferrer">
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
             GitHub
           </a>
         </nav>
@@ -68,7 +69,7 @@ export default async function NowPage() {
             ← Home
           </Link>
           <a
-            href="https://github.com/mitthoma/mt-site/blob/main/src/content/now.mdx"
+            href={sourceFile('src/content/now.mdx')}
             className={styles.navLink}
             target="_blank"
             rel="noopener noreferrer"

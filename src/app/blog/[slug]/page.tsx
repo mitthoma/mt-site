@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { SITE_URL, formatDate, getAllPosts, getPost, postUrl } from '@/lib/blog';
+import { formatDate, getAllPosts, getPost, postUrl } from '@/lib/blog';
 import { renderMdx } from '@/lib/mdx';
+import { SITE_URL, sourceFile } from '@/lib/site';
 import styles from '../blog.module.css';
 
 interface Params {
@@ -99,7 +100,7 @@ export default async function BlogPost({ params }: { params: Promise<Params> }) 
             ← All posts
           </Link>
           <a
-            href={`https://github.com/mitthoma/mt-site/blob/main/src/content/blog/${post.slug}.mdx`}
+            href={sourceFile(`src/content/blog/${post.slug}.mdx`)}
             className={styles.navLink}
             target="_blank"
             rel="noopener noreferrer"

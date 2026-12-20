@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SITE_URL, projects } from '@/content/work';
+import { projects } from '@/content/work';
 import { SITE_IMAGE } from '@/lib/og';
+import { GITHUB_URL, SITE_URL } from '@/lib/site';
 import styles from './work.module.css';
 
 const TITLE = 'Work';
@@ -41,7 +42,7 @@ export default function WorkIndex() {
         <footer className={styles.foot}>
           <Link href="/">Home</Link>
           <Link href="/now">Now</Link>
-          <a href="https://github.com/mitthoma" target="_blank" rel="noopener noreferrer">
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
             GitHub
           </a>
         </footer>

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BLOG_DESCRIPTION, BLOG_TITLE, SITE_URL, formatDate, getAllPosts } from '@/lib/blog';
+import { BLOG_DESCRIPTION, BLOG_TITLE, formatDate, getAllPosts } from '@/lib/blog';
 import { SITE_IMAGE } from '@/lib/og';
+import { GITHUB_URL, SITE_URL } from '@/lib/site';
 import styles from './blog.module.css';
 
 export const metadata: Metadata = {
@@ -36,7 +37,7 @@ export default function BlogIndex() {
         <nav className={styles.nav} aria-label="Blog">
           <Link href="/">← Home</Link>
           <a href="/blog/rss.xml">RSS</a>
-          <a href="https://github.com/mitthoma" target="_blank" rel="noopener noreferrer">
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
             GitHub
           </a>
         </nav>

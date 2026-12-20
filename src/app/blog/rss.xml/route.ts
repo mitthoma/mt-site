@@ -1,4 +1,5 @@
-import { BLOG_DESCRIPTION, BLOG_TITLE, SITE_URL, getAllPosts, postUrl } from '@/lib/blog';
+import { BLOG_DESCRIPTION, BLOG_TITLE, getAllPosts, postUrl } from '@/lib/blog';
+import { SITE_URL } from '@/lib/site';
 
 export const dynamic = 'force-static';
 

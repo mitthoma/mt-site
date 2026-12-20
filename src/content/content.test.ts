@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SITE_URL, getProject, projects, projectUrl } from './work';
+import { getProject, projects, projectUrl } from './work';
 import { missions, operationalMissions } from './missions';
 import { SITE_IMAGE } from '@/lib/og';
 
@@ -57,7 +57,6 @@ describe('work projects', () => {
   });
 
   it('builds absolute project URLs', () => {
-    expect(SITE_URL).toBe('https://mitchell-codes.com');
     expect(projectUrl('grounded')).toBe('https://mitchell-codes.com/work/grounded');
   });
 });

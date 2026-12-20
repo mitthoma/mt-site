@@ -1,10 +1,8 @@
 import type { MetadataRoute } from 'next';
-import { SITE_URL, getAllPosts, postUrl } from '@/lib/blog';
+import { getAllPosts, postUrl } from '@/lib/blog';
 import { getNow } from '@/lib/now';
 import { projects, projectUrl } from '@/content/work';
 import { COMING_SOON } from '@/lib/comingSoon';
-
-export { SITE_URL };
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // Only the home address is listed while the rest of the site is hidden.

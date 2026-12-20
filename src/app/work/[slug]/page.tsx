@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { SITE_URL, getProject, projects, projectUrl } from '@/content/work';
+import { getProject, projects, projectUrl } from '@/content/work';
+import { GITHUB_URL, SITE_URL } from '@/lib/site';
 import styles from '../work.module.css';
 
 interface Params {
@@ -168,7 +169,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
         <footer className={styles.foot}>
           <Link href="/work">All work</Link>
           <Link href="/now">Now</Link>
-          <a href="https://github.com/mitthoma" target="_blank" rel="noopener noreferrer">
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
             GitHub
           </a>
         </footer>

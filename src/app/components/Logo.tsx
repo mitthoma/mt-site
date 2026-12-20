@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatedBorderLink } from './AnimatedBorder';
 import { COMING_SOON } from '@/lib/comingSoon';
+import { GITHUB_URL, LINKEDIN_URL } from '@/lib/site';
 
 /**
  * The site header: the shell prompt on the left (it shows the current path),
@@ -52,8 +53,8 @@ export default function Logo() {
         <nav className="site-nav" aria-label="Primary">
           <AnimatedBorderLink href="/work" external={false} active={pathname.startsWith('/work')}>Work</AnimatedBorderLink>
           <AnimatedBorderLink href="/now" external={false} active={pathname.startsWith('/now')}>Now</AnimatedBorderLink>
-          <AnimatedBorderLink href="https://github.com/mitthoma">GitHub</AnimatedBorderLink>
-          <AnimatedBorderLink href="https://linkedin.com/in/mitchellthecoder">LinkedIn</AnimatedBorderLink>
+          <AnimatedBorderLink href={GITHUB_URL}>GitHub</AnimatedBorderLink>
+          <AnimatedBorderLink href={LINKEDIN_URL}>LinkedIn</AnimatedBorderLink>
         </nav>
       </div>
     </header>

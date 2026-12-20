@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
+import { SITE_URL } from './site';
 
-export const SITE_URL = 'https://mitchell-codes.com';
 export const BLOG_TITLE = 'Mitchell Thomas — Blog';
 export const BLOG_DESCRIPTION =
   'Weekly technical notes on agentic systems, LLM integration, and shipping full-stack software in regulated industries.';

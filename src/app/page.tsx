@@ -4,6 +4,7 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import HomeBanner from "./components/HomeBanner";
 import { AnimatedBorderLink, AnimatedBorderButton } from "./components/AnimatedBorder";
+import { GITHUB_URL, LINKEDIN_URL } from "@/lib/site";
 
 // Lazy load below-the-fold components
 const AboutSection = dynamic(() => import("./components/AboutSection"));
@@ -57,8 +58,8 @@ export default function Home() {
           <p className="mc-hd">mitchell@localhost:~$ ls ./nav</p>
           <AnimatedBorderLink href="/work" external={false}>Work</AnimatedBorderLink>
           <AnimatedBorderLink href="/now" external={false}>Now</AnimatedBorderLink>
-          <AnimatedBorderLink href="https://github.com/mitthoma">GitHub</AnimatedBorderLink>
-          <AnimatedBorderLink href="https://linkedin.com/in/mitchellthecoder">LinkedIn</AnimatedBorderLink>
+          <AnimatedBorderLink href={GITHUB_URL}>GitHub</AnimatedBorderLink>
+          <AnimatedBorderLink href={LINKEDIN_URL}>LinkedIn</AnimatedBorderLink>
           <AnimatedBorderButton onClick={handleMusicClick}>Music produced by me</AnimatedBorderButton>
         </div>
       )}

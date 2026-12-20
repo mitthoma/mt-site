@@ -137,7 +137,6 @@ describe('getPost', () => {
 describe('helpers', () => {
   it('builds absolute post URLs on the site domain', async () => {
     const blog = await loadWith({});
-    expect(blog.SITE_URL).toBe('https://mitchell-codes.com');
     expect(blog.postUrl('a-b')).toBe('https://mitchell-codes.com/blog/a-b');
   });
 
