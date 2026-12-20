@@ -2,13 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AnimatedBorderButton } from './AnimatedBorder';
+import { CONTACT_MAX, HONEYPOT_FIELD, MIN_ELAPSED_MS } from '@/lib/contact';
 import styles from '../home.module.css';
 
 type Status = 'idle' | 'sending' | 'sent' | 'failed';
 
-// Kept in step with src/app/api/contact/route.ts.
-const MAX = { name: 100, email: 254, message: 5000 } as const;
-const MIN_ELAPSED_MS = 3000;
 const GENERIC_ERROR = 'That did not send. Please try again.';
 
 export default function ContactSection() {
@@ -43,7 +41,7 @@ export default function ContactSection() {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, elapsed, contact_ref: trapRef.current?.value ?? '' }),
+        body: JSON.stringify({ ...formData, elapsed, [HONEYPOT_FIELD]: trapRef.current?.value ?? '' }),
       });
 
       if (response.ok) {
@@ -80,20 +78,20 @@ export default function ContactSection() {
           <form onSubmit={handleSubmit} className={styles.form}>
             <div>
               <label htmlFor="contact-name" className={styles.label}>Name</label>
-              <input id="contact-name" type="text" name="name" autoComplete="name" value={formData.name} onChange={handleChange} required maxLength={MAX.name} className="mc-field" />
+              <input id="contact-name" type="text" name="name" autoComplete="name" value={formData.name} onChange={handleChange} required maxLength={CONTACT_MAX.name} className="mc-field" />
             </div>
             <div>
               <label htmlFor="contact-email" className={styles.label}>Email</label>
-              <input id="contact-email" type="email" name="email" autoComplete="email" value={formData.email} onChange={handleChange} required maxLength={MAX.email} className="mc-field" />
+              <input id="contact-email" type="email" name="email" autoComplete="email" value={formData.email} onChange={handleChange} required maxLength={CONTACT_MAX.email} className="mc-field" />
             </div>
             <div>
               <label htmlFor="contact-message" className={styles.label}>Message</label>
-              <textarea id="contact-message" name="message" value={formData.message} onChange={handleChange} required maxLength={MAX.message} rows={6} className="mc-field" style={{ resize: 'vertical' }} />
+              <textarea id="contact-message" name="message" value={formData.message} onChange={handleChange} required maxLength={CONTACT_MAX.message} rows={6} className="mc-field" style={{ resize: 'vertical' }} />
             </div>
             {/* Honeypot: off-screen and out of the tab order. People leave it empty; form-filling bots don't. */}
             <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
               <label htmlFor="contact-ref">Leave this empty</label>
-              <input id="contact-ref" ref={trapRef} type="text" name="contact_ref" tabIndex={-1} autoComplete="off" defaultValue="" />
+              <input id="contact-ref" ref={trapRef} type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" defaultValue="" />
             </div>
             <AnimatedBorderButton type="submit" disabled={status === 'sending'} variant="solid" className="mc-lg" style={{ width: '100%', justifyContent: 'center' }}>
               {status === 'sending' ? 'Sending…' : 'Send message'}
