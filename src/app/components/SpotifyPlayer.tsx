@@ -55,21 +55,35 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
       audio.ontimeupdate = () => {
         setCurrentTime(audio.currentTime);
       };
+      // Without this the player kept showing Pause after a song finished.
+      audio.onended = () => {
+        setIsPlaying(false);
+      };
       // Reset duration when track changes
       setDuration(0);
       setCurrentTime(0);
     }
   }, [currentTrackIndex]);
 
+  // play() is refused when a file cannot load or the browser blocks it. The
+  // player then goes back to Play instead of showing Pause over silence, and
+  // the refusal is not left as an uncaught promise rejection.
+  const startPlaying = (audio: HTMLAudioElement) => {
+    setIsPlaying(true);
+    audio.play()?.catch(() => {
+      if (audioRef.current === audio) setIsPlaying(false);
+    });
+  };
+
   const handlePlayPause = () => {
     if (audioRef.current) {
       const audio = audioRef.current;
       if (isPlaying) {
         audio.pause();
+        setIsPlaying(false);
       } else {
-        audio.play();
+        startPlaying(audio);
       }
-      setIsPlaying(!isPlaying);
     }
   };
 
@@ -80,10 +94,7 @@ export default function AudioPlayer({ expandedFromMenu = false, onClose }: Audio
       setCurrentTime(0);
       // Auto-play the new track
       setTimeout(() => {
-        if (audioRef.current) {
-          audioRef.current.play();
-          setIsPlaying(true);
-        }
+        if (audioRef.current) startPlaying(audioRef.current);
       }, 100);
     }
   };
