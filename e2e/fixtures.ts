@@ -1,7 +1,7 @@
 import { test as base, expect, type Page } from '@playwright/test';
 
-/** Two seconds of silent 8 kHz mono WAV, served in place of the real tracks. */
-function silentWav(seconds = 2): Buffer {
+/** Silent 8 kHz mono WAV, served in place of the real tracks. */
+export function silentWav(seconds: number): Buffer {
   const rate = 8000;
   const data = rate * seconds * 2;
   const b = Buffer.alloc(44 + data);
@@ -21,7 +21,7 @@ function silentWav(seconds = 2): Buffer {
   return b;
 }
 
-const WAV = silentWav();
+const WAV = silentWav(20);
 
 export interface Problems {
   /** console.error messages and uncaught page errors seen during the test */
@@ -32,7 +32,7 @@ export interface Problems {
  * Every test gets:
  *  - Google Analytics answered with an empty script, so tests never depend on
  *    a third party or send it hits;
- *  - the music files answered with two seconds of silence (17 MB of real audio
+ *  - the music files answered with twenty seconds of silence (17 MB of real audio
  *    is not needed to test the player, and every browser can play WAV);
  *  - a check, after the test, that the page logged no console errors and
  *    threw nothing. A test that expects an error can clear `problems.list`.

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, silentWav, test } from './fixtures';
 
-// The tracks are answered with two seconds of silence (see fixtures.ts).
+// The tracks are answered with twenty seconds of silence (see fixtures.ts).
 
 async function openPlayer(page: Page, isMobile: boolean) {
   await page.goto('/');
@@ -31,16 +31,17 @@ test.describe('music player', () => {
     await player.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(player.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
     await expect(player.getByText('playing')).toBeVisible();
-    await expect(player.getByText('0:02')).toBeVisible();
+    await expect(player.getByText('0:20')).toBeVisible();
     await player.getByRole('button', { name: 'Pause', exact: true }).click();
     await expect(player.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   });
 
   test('goes back to Play when a track finishes', async ({ page, isMobile }) => {
+    await page.route('**/audio/*', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(1) }));
     const player = await openPlayer(page, isMobile);
     await player.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(player.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
-    // The stand-in track is two seconds long.
+    // This stand-in track is one second long.
     await expect(player.getByRole('button', { name: 'Play', exact: true })).toBeVisible({ timeout: 10_000 });
   });
 
