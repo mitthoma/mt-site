@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { formatDate } from '@/lib/blog';
+import { formatDay } from '@/lib/dates';
 import { getNow } from '@/lib/now';
 import { SITE_IMAGE } from '@/lib/og';
 import { renderMdx } from '@/lib/mdx';
@@ -59,7 +59,7 @@ export default async function NowPage() {
           </a>
         </p>
         <p className={styles.meta}>
-          Updated <time dateTime={now.updated}>{formatDate(now.updated)}</time>
+          Updated <time dateTime={now.updated}>{formatDay(now.updated)}</time>
         </p>
         <div className={styles.body}>
           <Content />

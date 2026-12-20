@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getProject, projects, projectUrl } from '@/content/work';
+import { formatDay } from '@/lib/dates';
 import { GITHUB_URL, SITE_URL } from '@/lib/site';
 import styles from '../work.module.css';
 
@@ -27,9 +28,6 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     twitter: { card: 'summary_large_image', title: `${p.name} · Mitchell Thomas`, description: p.summary },
   };
 }
-
-const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-const fmtDay = (iso: string) => day.format(new Date(`${iso}T00:00:00Z`));
 
 export default async function ProjectPage({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
@@ -69,7 +67,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
             <a className={styles.button} href={p.repo} target="_blank" rel="noopener noreferrer">
               Source on GitHub
             </a>
-            <span className={styles.updated}>Updated {fmtDay(p.updated)}</span>
+            <span className={styles.updated}>Updated {formatDay(p.updated)}</span>
           </div>
         </header>
 
@@ -132,7 +130,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
             {p.log.map((e, i) => (
               <li key={i} className={styles.logItem}>
                 <i className={styles.logNode} aria-hidden="true" />
-                <time dateTime={e.date}>{fmtDay(e.date)}</time>
+                <time dateTime={e.date}>{formatDay(e.date)}</time>
                 <span>
                   {e.href ? (
                     <a href={e.href} target="_blank" rel="noopener noreferrer">

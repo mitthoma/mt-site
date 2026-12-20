@@ -1,4 +1,5 @@
 import { BLOG_DESCRIPTION, BLOG_TITLE, getAllPosts, postUrl } from '@/lib/blog';
+import { todayIso, utcDay } from '@/lib/dates';
 import { SITE_URL } from '@/lib/site';
 
 export const dynamic = 'force-static';
@@ -14,7 +15,7 @@ function escapeXml(value: string): string {
 
 export function GET() {
   const posts = getAllPosts();
-  const lastBuild = (posts[0]?.date ?? new Date().toISOString().slice(0, 10)) + 'T00:00:00Z';
+  const lastBuild = utcDay(posts[0]?.date ?? todayIso());
 
   const items = posts
     .map(
@@ -22,7 +23,7 @@ export function GET() {
       <title>${escapeXml(post.title)}</title>
       <link>${postUrl(post.slug)}</link>
       <guid isPermaLink="true">${postUrl(post.slug)}</guid>
-      <pubDate>${new Date(`${post.date}T00:00:00Z`).toUTCString()}</pubDate>
+      <pubDate>${utcDay(post.date).toUTCString()}</pubDate>
       <description>${escapeXml(post.description)}</description>
 ${post.tags.map((t) => `      <category>${escapeXml(t)}</category>`).join('\n')}
     </item>`
@@ -36,7 +37,7 @@ ${post.tags.map((t) => `      <category>${escapeXml(t)}</category>`).join('\n')}
     <link>${SITE_URL}/blog</link>
     <description>${escapeXml(BLOG_DESCRIPTION)}</description>
     <language>en-us</language>
-    <lastBuildDate>${new Date(lastBuild).toUTCString()}</lastBuildDate>
+    <lastBuildDate>${lastBuild.toUTCString()}</lastBuildDate>
     <atom:link href="${SITE_URL}/blog/rss.xml" rel="self" type="application/rss+xml" />
 ${items}
   </channel>

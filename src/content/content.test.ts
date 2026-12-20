@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { getProject, projects, projectUrl } from './work';
 import { missions, operationalMissions } from './missions';
+import { isIsoDay } from '@/lib/dates';
 import { SITE_IMAGE } from '@/lib/og';
 
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-const isDay = (s: string) => ISO_DAY.test(s) && !Number.isNaN(Date.parse(s));
 
 describe('work projects', () => {
   it('has unique, URL-safe slugs', () => {
@@ -19,7 +18,7 @@ describe('work projects', () => {
     expect(p.accent).toMatch(/^#[0-9a-f]{6}$/i);
     expect(p.repo).toMatch(/^https:\/\/github\.com\/mitthoma\/[\w.-]+$/);
     if (p.live !== null) expect(p.live).toMatch(/^https:\/\//);
-    expect(isDay(p.updated)).toBe(true);
+    expect(isIsoDay(p.updated)).toBe(true);
     expect(p.why.length).toBeGreaterThan(0);
     expect(p.how.length).toBeGreaterThan(0);
     expect(p.figures.length).toBeGreaterThan(0);
@@ -42,7 +41,7 @@ describe('work projects', () => {
   it.each(projects.map((p) => [p.slug, p] as const))('%s has a shipped log, oldest first, with valid dates and https links', (_, p) => {
     expect(p.log.length).toBeGreaterThan(0);
     for (const e of p.log) {
-      expect(isDay(e.date)).toBe(true);
+      expect(isIsoDay(e.date)).toBe(true);
       expect(e.title.trim()).not.toBe('');
       if (e.href) expect(e.href).toMatch(/^https:\/\//);
     }

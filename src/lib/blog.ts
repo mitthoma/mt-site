@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
+import { isIsoDay } from './dates';
 import { SITE_URL } from './site';
 
 export const BLOG_TITLE = 'Mitchell Thomas — Blog';
@@ -25,10 +26,6 @@ export interface Post extends PostMeta {
   content: string;
 }
 
-function isValidDate(value: unknown): value is string {
-  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
-}
-
 function readPostFile(file: string): Post {
   const slug = file.replace(/\.mdx$/, '');
   const raw = fs.readFileSync(path.join(CONTENT_DIR, file), 'utf8');
@@ -37,7 +34,7 @@ function readPostFile(file: string): Post {
   if (typeof data.title !== 'string' || !data.title.trim()) {
     throw new Error(`blog: ${file} is missing a frontmatter "title"`);
   }
-  if (!isValidDate(data.date)) {
+  if (!isIsoDay(data.date)) {
     throw new Error(`blog: ${file} needs a frontmatter "date" in YYYY-MM-DD form`);
   }
 
@@ -73,13 +70,4 @@ export function getPost(slug: string): Post | undefined {
 
 export function postUrl(slug: string): string {
   return `${SITE_URL}/blog/${slug}`;
-}
-
-export function formatDate(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
 }

@@ -140,12 +140,6 @@ describe('helpers', () => {
     expect(blog.postUrl('a-b')).toBe('https://mitchell-codes.com/blog/a-b');
   });
 
-  it('formats ISO dates in UTC so the day never shifts', async () => {
-    const blog = await loadWith({});
-    expect(blog.formatDate('2026-01-01')).toBe('Jan 1, 2026');
-    expect(blog.formatDate('2026-12-31')).toBe('Dec 31, 2026');
-  });
-
   it('describes the blog', async () => {
     const blog = await loadWith({});
     expect(blog.BLOG_TITLE).toContain('Blog');

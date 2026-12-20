@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { formatDate, getAllPosts, getPost, postUrl } from '@/lib/blog';
+import { getAllPosts, getPost, postUrl } from '@/lib/blog';
+import { formatDay } from '@/lib/dates';
 import { renderMdx } from '@/lib/mdx';
 import { SITE_URL, sourceFile } from '@/lib/site';
 import styles from '../blog.module.css';
@@ -79,7 +80,7 @@ export default async function BlogPost({ params }: { params: Promise<Params> }) 
             <h1 className={styles.title}>{post.title}</h1>
             {post.description && <p className={styles.lede}>{post.description}</p>}
             <p className={styles.meta}>
-              <time dateTime={post.date}>{formatDate(post.date)}</time> · {post.readingMinutes} min read
+              <time dateTime={post.date}>{formatDay(post.date)}</time> · {post.readingMinutes} min read
               {post.tags.length > 0 && (
                 <span className={styles.tags}>
                   {post.tags.map((t) => (

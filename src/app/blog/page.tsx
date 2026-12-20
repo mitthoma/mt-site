@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BLOG_DESCRIPTION, BLOG_TITLE, formatDate, getAllPosts } from '@/lib/blog';
+import { BLOG_DESCRIPTION, BLOG_TITLE, getAllPosts } from '@/lib/blog';
+import { formatDay } from '@/lib/dates';
 import { SITE_IMAGE } from '@/lib/og';
 import { GITHUB_URL, SITE_URL } from '@/lib/site';
 import styles from './blog.module.css';
@@ -52,7 +53,7 @@ export default function BlogIndex() {
               <li key={post.slug}>
                 <Link href={`/blog/${post.slug}`} className={styles.card}>
                   <span className={styles.cardIndex}>
-                    POST_{String(posts.length - i).padStart(3, '0')} · {formatDate(post.date)} ·{' '}
+                    POST_{String(posts.length - i).padStart(3, '0')} · {formatDay(post.date)} ·{' '}
                     {post.readingMinutes} min
                     {post.draft ? ' · DRAFT' : ''}
                   </span>
