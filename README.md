@@ -48,6 +48,9 @@ Locally, put it in `.env.local`. Nothing else is read from the environment.
 - `src/app/components/` — page sections. `MusicPlayer.tsx` is the music player; it plays local files from `public/audio/`, listed in `playlist.ts`.
 - `src/app/components/visualizer/` — the full-screen music visualizer the player opens. One piece per song in `pieces/`. Each follows its song's loudness from `songs.ts`, which `scripts/visualizer-songs.py` generates (needs Python, numpy and ffmpeg; rerun it when a track changes).
 - `src/lib/comingSoon.ts` — one switch that hides the whole site behind a coming-soon page.
+- `src/lib/` — plain TypeScript the pages share: site addresses, date helpers, the content readers, the contact form's rules.
+
+`docs/architecture.md` has the longer version: the parts, how data moves, what may import what, and how it's tested.
 
 ## Contributing
 

@@ -7,8 +7,10 @@ This is the source for [mitchell-codes.com](https://mitchell-codes.com), Mitchel
 - Next.js 15.5 (App Router), React 18, TypeScript
 - Tailwind and CSS modules; smooth scrolling with `lenis`
 - MDX content (`src/content/`) for `/blog`, `/now` and the `/work` write-ups
-- Contact form → `src/app/api/contact/route.ts` → Resend (`RESEND_API_KEY`); honeypot, time-to-submit check and an in-memory per-IP rate limit (`src/lib/rateLimit.ts`)
+- Contact form → `src/app/api/contact/route.ts` → Resend (`RESEND_API_KEY`); field limits, honeypot and time-to-submit check in `src/lib/contact.ts` (shared with the form) and an in-memory per-IP rate limit (`src/lib/rateLimit.ts`)
 - Node 24 (`engines.node`, `.nvmrc`); deploys on Vercel from `main`
+
+How the code is laid out, and which way imports go, is in `docs/architecture.md`. Keep it true when you move things.
 
 ## Commands
 
