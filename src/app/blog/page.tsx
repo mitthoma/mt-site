@@ -2,30 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BLOG_DESCRIPTION, BLOG_TITLE, getAllPosts } from '@/lib/blog';
 import { formatDay } from '@/lib/dates';
-import { SITE_IMAGE } from '@/lib/og';
+import { sectionMetadata } from '@/lib/og';
 import { GITHUB_URL, SITE_URL } from '@/lib/site';
 import styles from './blog.module.css';
 
+const section = sectionMetadata({ path: '/blog', title: 'Blog', shareTitle: BLOG_TITLE, description: BLOG_DESCRIPTION });
+
 export const metadata: Metadata = {
-  title: 'Blog',
-  description: BLOG_DESCRIPTION,
-  alternates: {
-    canonical: '/blog',
-    types: { 'application/rss+xml': `${SITE_URL}/blog/rss.xml` },
-  },
-  openGraph: {
-    type: 'website',
-    url: `${SITE_URL}/blog`,
-    title: BLOG_TITLE,
-    description: BLOG_DESCRIPTION,
-    images: [SITE_IMAGE],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: BLOG_TITLE,
-    description: BLOG_DESCRIPTION,
-    images: [SITE_IMAGE],
-  },
+  ...section,
+  alternates: { ...section.alternates, types: { 'application/rss+xml': `${SITE_URL}/blog/rss.xml` } },
 };
 
 export default function BlogIndex() {

@@ -2,33 +2,21 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatDay } from '@/lib/dates';
 import { getNow } from '@/lib/now';
-import { SITE_IMAGE } from '@/lib/og';
+import { sectionMetadata } from '@/lib/og';
 import { renderMdx } from '@/lib/mdx';
-import { GITHUB_URL, SITE_URL, sourceFile } from '@/lib/site';
+import { GITHUB_URL, sourceFile } from '@/lib/site';
 import styles from '../blog/blog.module.css';
 
 const TITLE = 'Now';
 const DESCRIPTION =
   "What Mitchell Thomas is building, learning, and looking for right now. Updated weekly.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = sectionMetadata({
+  path: '/now',
   title: TITLE,
+  shareTitle: `${TITLE} · Mitchell Thomas`,
   description: DESCRIPTION,
-  alternates: { canonical: '/now' },
-  openGraph: {
-    type: 'website',
-    url: `${SITE_URL}/now`,
-    title: `${TITLE} · Mitchell Thomas`,
-    description: DESCRIPTION,
-    images: [SITE_IMAGE],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: `${TITLE} · Mitchell Thomas`,
-    description: DESCRIPTION,
-    images: [SITE_IMAGE],
-  },
-};
+});
 
 export default async function NowPage() {
   const now = getNow();
