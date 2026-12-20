@@ -22,7 +22,7 @@ vi.mock('next/dynamic', async () => {
   };
 });
 
-import AudioPlayer from './SpotifyPlayer';
+import MusicPlayer from './MusicPlayer';
 
 const TRACKS = ['Sentient', 'Neocortex', 'Terminal', "Death's End"];
 let play: Mock<() => Promise<void>>;
@@ -59,9 +59,9 @@ function timeUpdate(seconds: number) {
   });
 }
 
-describe('AudioPlayer closed', () => {
+describe('MusicPlayer closed', () => {
   it('shows only the button that opens it, and one audio element', () => {
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     expect(screen.getByRole('button', { name: 'Open audio player' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Music player' })).toBeNull();
     expect(document.querySelectorAll('audio')).toHaveLength(1);
@@ -69,29 +69,29 @@ describe('AudioPlayer closed', () => {
   });
 
   it('opens from the button', () => {
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     expect(player()).toBeInTheDocument();
   });
 
   it('opens on right-click too', () => {
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     const ev = fireEvent.contextMenu(screen.getByRole('button', { name: 'Open audio player' }));
     expect(ev).toBe(false);
     expect(player()).toBeInTheDocument();
   });
 
   it('opens when the mobile menu asks it to', () => {
-    const { rerender } = render(<AudioPlayer expandedFromMenu={false} />);
+    const { rerender } = render(<MusicPlayer expandedFromMenu={false} />);
     expect(screen.queryByRole('region')).toBeNull();
-    rerender(<AudioPlayer expandedFromMenu />);
+    rerender(<MusicPlayer expandedFromMenu />);
     expect(player()).toBeInTheDocument();
   });
 });
 
-describe('AudioPlayer open', () => {
+describe('MusicPlayer open', () => {
   it('lists every track in order, with the first one current', () => {
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     expect(within(player()).getByText('4 tracks')).toBeInTheDocument();
     const items = within(player()).getAllByRole('listitem');
@@ -107,7 +107,7 @@ describe('AudioPlayer open', () => {
   });
 
   it('plays and pauses', async () => {
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     expect(play).toHaveBeenCalledTimes(1);
@@ -123,7 +123,7 @@ describe('AudioPlayer open', () => {
 
   it('goes back to Play when the browser refuses to play, without an unhandled rejection', async () => {
     play.mockImplementation(() => Promise.reject(new DOMException('no codec', 'NotSupportedError')));
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     await act(async () => {});
@@ -131,7 +131,7 @@ describe('AudioPlayer open', () => {
   });
 
   it('goes back to Play when a song ends', async () => {
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     await act(async () => {});
@@ -143,7 +143,7 @@ describe('AudioPlayer open', () => {
 
   it('moves to the next track and starts it a moment later', async () => {
     vi.useFakeTimers();
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Next track' }));
     expect(nowPlaying()).toBe('Neocortex');
@@ -157,7 +157,7 @@ describe('AudioPlayer open', () => {
   });
 
   it('wraps around at both ends', () => {
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Previous track' }));
     expect(nowPlaying()).toBe("Death's End");
@@ -167,7 +167,7 @@ describe('AudioPlayer open', () => {
 
   it('plays a track picked from the list, and does nothing when the current one is picked', async () => {
     vi.useFakeTimers();
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     fireEvent.click(screen.getByRole('button', { name: /Terminal/ }));
     expect(nowPlaying()).toBe('Terminal');
@@ -184,7 +184,7 @@ describe('AudioPlayer open', () => {
   });
 
   it('shows the length once it is known and keeps time as it plays', () => {
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     const seek = screen.getByRole('slider', { name: 'Position in track' });
     expect(seek).toBeDisabled();
@@ -200,7 +200,7 @@ describe('AudioPlayer open', () => {
   it('shows the length when the browser read it before the player was ready', () => {
     vi.spyOn(HTMLMediaElement.prototype, 'readyState', 'get').mockReturnValue(1);
     vi.spyOn(HTMLMediaElement.prototype, 'duration', 'get').mockReturnValue(99);
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     expect(within(player()).getByText('1:39')).toBeInTheDocument();
     expect(screen.getByRole('slider', { name: 'Position in track' })).toBeEnabled();
@@ -209,13 +209,13 @@ describe('AudioPlayer open', () => {
   it('ignores a length that is not a number yet', () => {
     vi.spyOn(HTMLMediaElement.prototype, 'readyState', 'get').mockReturnValue(1);
     vi.spyOn(HTMLMediaElement.prototype, 'duration', 'get').mockReturnValue(Infinity);
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     expect(screen.getByRole('slider', { name: 'Position in track' })).toBeDisabled();
   });
 
   it('seeks when the bar is moved', () => {
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     loadMetadata(200);
     timeUpdate(0);
@@ -225,7 +225,7 @@ describe('AudioPlayer open', () => {
   });
 
   it('resets the clock when the track changes', () => {
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     loadMetadata(170);
     timeUpdate(30);
@@ -235,7 +235,7 @@ describe('AudioPlayer open', () => {
 
   it('closes and tells the page', () => {
     const onClose = vi.fn();
-    render(<AudioPlayer onClose={onClose} />);
+    render(<MusicPlayer onClose={onClose} />);
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Close the music player' }));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -244,16 +244,16 @@ describe('AudioPlayer open', () => {
   });
 
   it('closes without a callback too', () => {
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Close the music player' }));
     expect(screen.queryByRole('region')).toBeNull();
   });
 });
 
-describe('AudioPlayer and the visualizer', () => {
+describe('MusicPlayer and the visualizer', () => {
   it('opens the visualizer for the current track and closes it again', () => {
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Open visualizer/ }));
@@ -266,7 +266,7 @@ describe('AudioPlayer and the visualizer', () => {
   });
 
   it('follows the player when the visualizer changes track or seeks', () => {
-    render(<AudioPlayer />);
+    render(<MusicPlayer />);
     open();
     loadMetadata(170);
     fireEvent.click(screen.getByRole('button', { name: /Open visualizer/ }));

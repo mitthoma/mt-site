@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getProject, projects, projectUrl } from './work';
-import { missions, operationalMissions } from './missions';
+import { workCards } from './workCards';
 import { isIsoDay } from '@/lib/dates';
 import { SITE_IMAGE } from '@/lib/og';
 
@@ -62,30 +62,24 @@ describe('work projects', () => {
 
 describe('home page project cards', () => {
   it('has unique names and a terminal for each card', () => {
-    expect(new Set(missions.map((m) => m.codename)).size).toBe(missions.length);
-    for (const m of missions) {
-      expect(m.terminal.length).toBeGreaterThan(0);
-      expect(m.role.trim()).not.toBe('');
-      expect(m.tech.trim()).not.toBe('');
+    expect(new Set(workCards.map((c) => c.name)).size).toBe(workCards.length);
+    for (const c of workCards) {
+      expect(c.terminal.length).toBeGreaterThan(0);
+      expect(c.role.trim()).not.toBe('');
+      expect(c.tech.trim()).not.toBe('');
     }
   });
 
-  it('links each card to a /work page that exists', () => {
-    for (const m of missions) {
-      if (!m.href) continue;
-      const slug = m.href.replace(/^\/work\//, '');
-      expect(m.href).toBe(`/work/${slug}`);
-      expect(getProject(slug), m.href).toBeDefined();
+  it('links each card to a /work page that exists, under the same name', () => {
+    for (const c of workCards) {
+      const slug = c.href.replace(/^\/work\//, '');
+      expect(c.href).toBe(`/work/${slug}`);
+      expect(getProject(slug)?.name, c.href).toBe(c.name);
     }
-  });
-
-  it('lists the running ones', () => {
-    expect(operationalMissions.every((m) => m.status === 'operational')).toBe(true);
-    expect(operationalMissions.length).toBe(missions.filter((m) => m.status === 'operational').length);
   });
 
   it('covers every /work project', () => {
-    const linked = new Set(missions.map((m) => m.href));
+    const linked = new Set(workCards.map((c) => c.href));
     for (const p of projects) expect(linked.has(`/work/${p.slug}`), p.slug).toBe(true);
   });
 });

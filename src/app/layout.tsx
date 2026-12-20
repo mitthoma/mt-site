@@ -177,7 +177,7 @@ export default function RootLayout({
         <Field />
         <SmoothScroll />
         <Logo />
-        {/* AudioPlayer is mounted by the home page (src/app/page.tsx), which owns its
+        {/* MusicPlayer is mounted by the home page (src/app/page.tsx), which owns its
             open/close state for the mobile menu. Mounting it here too produced two
             <audio> elements and duplicate controls in the tab order (issue #12). */}
         {children}

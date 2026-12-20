@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import MiniTerminal from './MiniTerminal';
-import { missions } from '@/content/missions';
+import { workCards } from '@/content/workCards';
 import styles from '../home.module.css';
 
 /**
@@ -10,7 +10,7 @@ import styles from '../home.module.css';
  * border lights where the pointer is: one listener on the grid writes the
  * pointer position into the hovered card's --mx / --my, and CSS does the rest.
  */
-export default function BrutalistProjects() {
+export default function WorkSection() {
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse') return;
     const card = (e.target as HTMLElement).closest<HTMLElement>('article');
@@ -30,24 +30,20 @@ export default function BrutalistProjects() {
         </div>
 
         <div className={styles.cards} onPointerMove={onMove}>
-          {missions.map((m) => (
-            <article key={m.codename} className={`${styles.card} ${styles.reveal}`}>
+          {workCards.map((c) => (
+            <article key={c.name} className={`${styles.card} ${styles.reveal}`}>
               <div className={styles.cardTerm}>
-                <MiniTerminal codeLines={m.terminal} title={m.codename.toLowerCase()} />
+                <MiniTerminal codeLines={c.terminal} title={c.name.toLowerCase()} />
               </div>
               <div className={styles.cardBody}>
                 <h3 className={styles.cardName}>
-                  {m.href ? (
-                    <Link href={m.href}>
-                      {m.codename}
-                      <span className={styles.cardArrow} aria-hidden="true">→</span>
-                    </Link>
-                  ) : (
-                    m.codename
-                  )}
+                  <Link href={c.href}>
+                    {c.name}
+                    <span className={styles.cardArrow} aria-hidden="true">→</span>
+                  </Link>
                 </h3>
-                <p className={styles.cardRole}>{m.role}</p>
-                <p className={styles.cardTech}>{m.tech}</p>
+                <p className={styles.cardRole}>{c.role}</p>
+                <p className={styles.cardTech}>{c.tech}</p>
               </div>
             </article>
           ))}

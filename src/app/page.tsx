@@ -8,11 +8,11 @@ import { GITHUB_URL, LINKEDIN_URL } from "@/lib/site";
 
 // Lazy load below-the-fold components
 const AboutSection = dynamic(() => import("./components/AboutSection"));
-const BrutalistProjects = dynamic(() => import("./components/BrutalistProjects"));
+const WorkSection = dynamic(() => import("./components/WorkSection"));
 const Resume = dynamic(() => import("./components/Resume"));
 const ContactSection = dynamic(() => import("./components/ContactSection"));
 const Copyright = dynamic(() => import("./components/Copyright"));
-const AudioPlayer = dynamic(() => import("./components/SpotifyPlayer"));
+const MusicPlayer = dynamic(() => import("./components/MusicPlayer"));
 
 export default function Home() {
   const [isMusicPlayerOpen, setIsMusicPlayerOpen] = useState(false);
@@ -36,7 +36,7 @@ export default function Home() {
       <main id="content">
         <HomeBanner />
         <AboutSection />
-        <BrutalistProjects />
+        <WorkSection />
         <Resume />
         <ContactSection />
         <Copyright />
@@ -65,7 +65,7 @@ export default function Home() {
       )}
 
       {/* Audio Player */}
-      <AudioPlayer 
+      <MusicPlayer 
         expandedFromMenu={isMusicPlayerOpen} 
         onClose={handleCloseMusicPlayer}
       />

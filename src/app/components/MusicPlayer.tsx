@@ -5,17 +5,17 @@ import dynamic from 'next/dynamic';
 import { listenTo } from './visualizer/audio';
 import { AnimatedBorderButton } from './AnimatedBorder';
 import { PLAYLIST, formatClock } from './playlist';
-import styles from './SpotifyPlayer.module.css';
+import styles from './MusicPlayer.module.css';
 
 // The scene is only fetched the first time someone opens it.
 const Visualizer = dynamic(() => import('./visualizer/Visualizer'), { ssr: false });
 
-interface AudioPlayerProps {
+interface MusicPlayerProps {
   expandedFromMenu?: boolean;
   onClose?: () => void;
 }
 
-export default function AudioPlayer({ expandedFromMenu = false, onClose }: AudioPlayerProps = {}) {
+export default function MusicPlayer({ expandedFromMenu = false, onClose }: MusicPlayerProps = {}) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isVisualizerOpen, setIsVisualizerOpen] = useState(false);

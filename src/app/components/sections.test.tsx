@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REDUCED, mockIntersectionObserver, mockMatchMedia, setVisibility } from '../../../test/dom';
 import AboutSection from './AboutSection';
-import BrutalistProjects from './BrutalistProjects';
+import WorkSection from './WorkSection';
 import Globe from './Globe';
 import HomeBanner from './HomeBanner';
 import LatticeCube from './LatticeCube';
@@ -59,10 +59,10 @@ describe('Resume', () => {
   });
 });
 
-describe('BrutalistProjects', () => {
+describe('WorkSection', () => {
   it('shows a card per project, linked to its page, and a link to all work', () => {
     mockMatchMedia();
-    const { container } = render(<BrutalistProjects />);
+    const { container } = render(<WorkSection />);
     expect(container.querySelectorAll('article')).toHaveLength(4);
     expect(screen.getByRole('link', { name: 'Post-Quantum Tracker' })).toHaveAttribute('href', '/work/pq-tracker');
     expect(screen.getByRole('link', { name: /All work/ })).toHaveAttribute('href', '/work');
@@ -70,7 +70,7 @@ describe('BrutalistProjects', () => {
 
   it('lights the card border where a mouse is, and ignores touch', () => {
     mockMatchMedia();
-    const { container } = render(<BrutalistProjects />);
+    const { container } = render(<WorkSection />);
     const card = container.querySelector('article')!;
     vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ left: 100, top: 50 } as DOMRect);
     const target = card.querySelector('p')!;
@@ -83,7 +83,7 @@ describe('BrutalistProjects', () => {
 
   it('ignores the pointer between cards', () => {
     mockMatchMedia();
-    const { container } = render(<BrutalistProjects />);
+    const { container } = render(<WorkSection />);
     const grid = container.querySelector('article')!.parentElement!;
     expect(() => fireEvent.pointerMove(grid, { pointerType: 'mouse', clientX: 1, clientY: 1 })).not.toThrow();
   });

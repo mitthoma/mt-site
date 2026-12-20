@@ -45,7 +45,7 @@ Locally, put it in `.env.local`. Nothing else is read from the environment.
 
 - `src/app/` — pages and routes. `/work`, `/blog`, `/now`, plus the contact endpoint at `api/contact`.
 - `src/content/` — the words: project write-ups (`work/`), blog posts (`blog/`), and `now.mdx`.
-- `src/app/components/` — page sections. `SpotifyPlayer.tsx` is the music player; despite the name it plays local files from `public/audio/`.
+- `src/app/components/` — page sections. `MusicPlayer.tsx` is the music player; it plays local files from `public/audio/`, listed in `playlist.ts`.
 - `src/app/components/visualizer/` — the full-screen music visualizer the player opens. One piece per song in `pieces/`. Each follows its song's loudness from `songs.ts`, which `scripts/visualizer-songs.py` generates (needs Python, numpy and ffmpeg; rerun it when a track changes).
 - `src/lib/comingSoon.ts` — one switch that hides the whole site behind a coming-soon page.
 
