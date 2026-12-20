@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatedBorderLink } from './AnimatedBorder';
@@ -14,10 +15,21 @@ export default function Logo() {
   const pathname = usePathname() ?? '/';
   const isHome = pathname === '/';
 
+  // The 404 page is prerendered once at build time, so its HTML carries the
+  // path it was built under, not the address the browser asked for. Hydrating
+  // with a different path was a hydration error on every 404. So the first
+  // render reuses whatever path the server wrote, and the real one follows.
+  const [serverCwd] = useState(() =>
+    typeof document === 'undefined' ? null : document.querySelector('.site-prompt-cwd')?.textContent ?? null
+  );
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+
   // No header or nav while the site is in coming-soon mode.
   if (COMING_SOON) return null;
 
-  const cwd = isHome ? '~' : `~${pathname.replace(/\/$/, '')}`;
+  const realCwd = isHome ? '~' : `~${pathname.replace(/\/$/, '')}`;
+  const cwd = !hydrated && serverCwd !== null ? serverCwd : realCwd;
 
   return (
     <header className="site-header">

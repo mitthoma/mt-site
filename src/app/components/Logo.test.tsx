@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockMatchMedia } from '../../../test/dom';
 
@@ -77,6 +79,26 @@ describe('Logo (site header)', () => {
       if (link.textContent === current) expect(link).toHaveAttribute('aria-current', 'page');
       else expect(link).not.toHaveAttribute('aria-current');
     }
+  });
+
+  it('hydrates over a prompt the server wrote for another path, then shows the real path', async () => {
+    // The 404 page is prerendered once, under a path that is not the one asked for.
+    nav.path = '/_not-found';
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(<Logo />);
+    document.body.appendChild(container);
+    expect(container.querySelector('.site-prompt-cwd')).toHaveTextContent('~/_not-found');
+
+    nav.path = '/no-such-page';
+    const recoverable = vi.fn();
+    let root!: Root;
+    await act(async () => {
+      root = hydrateRoot(container, <Logo />, { onRecoverableError: recoverable });
+    });
+    expect(recoverable).not.toHaveBeenCalled();
+    expect(container.querySelector('.site-prompt-cwd')).toHaveTextContent('~/no-such-page');
+    act(() => root.unmount());
+    container.remove();
   });
 
   it('renders nothing in coming-soon mode', () => {
