@@ -10,7 +10,7 @@ const good = { name: 'Ada', email: 'ada@example.com', message: 'Hi', elapsed: 50
 
 test.describe('POST /api/contact', () => {
   test('answers 400 for a body that is not JSON', async ({ request }) => {
-    const res = await request.post('/api/contact', { headers: { 'x-forwarded-for': freshIp(), 'content-type': 'application/json' }, data: 'name=Ada' });
+    const res = await request.post('/api/contact', { headers: { 'x-forwarded-for': freshIp(), 'content-type': 'application/json' }, data: Buffer.from('name=Ada') });
     expect(res.status()).toBe(400);
     expect(await res.json()).toEqual({ error: 'Invalid request body' });
   });

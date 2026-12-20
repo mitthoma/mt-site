@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { SONGS } from './visualizer/songs';
 
 // The visualizer is a canvas piece tested on its own; here it is a stand-in
@@ -25,8 +25,8 @@ vi.mock('next/dynamic', async () => {
 import AudioPlayer from './SpotifyPlayer';
 
 const TRACKS = ['Sentient', 'Neocortex', 'Terminal', "Death's End"];
-let play: ReturnType<typeof vi.fn>;
-let pause: ReturnType<typeof vi.fn>;
+let play: Mock<() => Promise<void>>;
+let pause: Mock<() => void>;
 
 beforeEach(() => {
   play = vi.fn(() => Promise.resolve());

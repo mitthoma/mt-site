@@ -68,13 +68,18 @@ describe('POST /api/contact — success', () => {
     expect(await res.json()).toEqual({ success: true, id: null });
   });
 
-  it('trims every field before sending', async () => {
-    await POST(req({ ...good, name: '  Ada  ', email: '  ada@example.com ', message: '\n hi \n' }));
+  it('trims the name and message before sending', async () => {
+    await POST(req({ ...good, name: '  Ada  ', message: '\n hi \n' }));
     const mail = send.mock.calls[0][0];
-    expect(mail.replyTo).toBe('ada@example.com');
     expect(mail.subject).toBe('Portfolio Contact from Ada');
     expect(mail.html).toContain('<strong>From:</strong> Ada</p>');
     expect(mail.html).toMatch(/white-space: pre-wrap;">hi<\/p>/);
+  });
+
+  it('rejects an email with spaces around it (the form\'s email field strips them before sending)', async () => {
+    const res = await POST(req({ ...good, email: ' ada@example.com ' }));
+    expect(res.status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('escapes HTML in every field so a message cannot inject markup', async () => {

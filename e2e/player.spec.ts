@@ -28,20 +28,20 @@ test.describe('music player', () => {
 
   test('plays, pauses and shows the length of the track', async ({ page, isMobile }) => {
     const player = await openPlayer(page, isMobile);
-    await player.getByRole('button', { name: 'Play' }).click();
-    await expect(player.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await player.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(player.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
     await expect(player.getByText('playing')).toBeVisible();
     await expect(player.getByText('0:02')).toBeVisible();
-    await player.getByRole('button', { name: 'Pause' }).click();
-    await expect(player.getByRole('button', { name: 'Play' })).toBeVisible();
+    await player.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(player.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   });
 
   test('goes back to Play when a track finishes', async ({ page, isMobile }) => {
     const player = await openPlayer(page, isMobile);
-    await player.getByRole('button', { name: 'Play' }).click();
-    await expect(player.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await player.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(player.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
     // The stand-in track is two seconds long.
-    await expect(player.getByRole('button', { name: 'Play' })).toBeVisible({ timeout: 10_000 });
+    await expect(player.getByRole('button', { name: 'Play', exact: true })).toBeVisible({ timeout: 10_000 });
   });
 
   test('next, previous and the list change the track, wrapping at the ends', async ({ page, isMobile }) => {
@@ -55,7 +55,7 @@ test.describe('music player', () => {
     await expect(current).toContainText("Death's End");
     await player.getByRole('button', { name: /Terminal/ }).click();
     await expect(current).toContainText('Terminal');
-    await expect(player.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect(player.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
     await expect(page.locator('audio')).toHaveCount(1);
   });
 
@@ -134,9 +134,9 @@ test.describe('music visualizer', () => {
     const { viz } = await openVisualizer(page, isMobile);
     await viz.focus();
     await page.keyboard.press(' ');
-    await expect(viz.getByRole('button', { name: 'Pause' })).toBeVisible();
-    await viz.getByRole('button', { name: 'Pause' }).click();
-    await expect(viz.getByRole('button', { name: 'Play' })).toBeVisible();
+    await expect(viz.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    await viz.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(viz.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   });
 
   test('keeps keyboard focus inside while it is open', async ({ page, isMobile }) => {
