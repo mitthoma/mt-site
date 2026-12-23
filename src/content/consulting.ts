@@ -66,7 +66,7 @@ export const consultingReasons: ConsultingReason[] = [
   },
   {
     title: 'I use it on my own work',
-    text: 'AI agents write code for my own products, and I review every change. My overnight runner logs each run in public, with what it cost.',
+    text: 'AI agents write code for my own products. They propose changes, and nothing they write ships until I approve it. My overnight runner logs each run in public, with what it cost.',
     link: { label: 'See how that works', href: '/work/nightshift' },
   },
 ];
