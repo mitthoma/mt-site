@@ -139,7 +139,7 @@ export default function Visualizer({ isOpen, onClose, audioRef, isPlaying, title
   }, [isOpen, audioRef]);
 
   // Controls fade while music plays and nothing is touched. Any movement, key or focus brings them back.
-  const hideTimer = useRef<ReturnType<typeof setTimeout>>();
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const stir = useCallback(() => {
     // If the browser put the sound to sleep, any touch wakes it.
     wake();
