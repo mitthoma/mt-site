@@ -48,6 +48,8 @@ export default defineConfig({
     timeout: 180_000,
     env: {
       RESEND_API_KEY: 're_e2e_placeholder_never_sends',
+      // Without the booking settings, a preview still lists times and books nothing.
+      VERCEL_ENV: 'preview',
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },

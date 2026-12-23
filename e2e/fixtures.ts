@@ -72,6 +72,8 @@ export const PAGES: { path: string; h1: RegExp }[] = [
   { path: '/work/datacentersnearme', h1: /^Data Centers Near Me$/ },
   { path: '/work/grounded', h1: /^Grounded$/ },
   { path: '/now', h1: /^Now$/ },
+  { path: '/book', h1: /^Book your free AI audit$/ },
+  { path: '/book/change', h1: /^Your call$/ },
   { path: '/blog', h1: /^Blog$/ },
   { path: '/coming-soon', h1: /^Coming soon\.$/ },
 ];

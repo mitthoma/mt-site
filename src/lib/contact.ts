@@ -17,7 +17,7 @@ export const HONEYPOT_FIELD = 'contact_ref';
 export const CONTACT_FROM = 'Portfolio Contact <onboarding@resend.dev>'; // Resend verified domain
 export const CONTACT_TO = 'mitthoma@gmail.com';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface ContactMessage {
   name: string;
@@ -61,7 +61,7 @@ export function checkContact(body: unknown): ContactCheck {
   return { kind: 'send', message: { name: name.trim(), email: email.trim(), message: message.trim() } };
 }
 
-function escapeHtml(s: string) {
+export function escapeHtml(s: string) {
   return s
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

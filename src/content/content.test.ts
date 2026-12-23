@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getProject, projects, projectUrl } from './work';
 import { workCards } from './workCards';
-import { BOOKING_URL, consultingPackages, consultingReasons } from './consulting';
+import { consultingPackages, consultingReasons } from './consulting';
 import { isIsoDay } from '@/lib/dates';
 import { SITE_IMAGE } from '@/lib/og';
 
@@ -94,10 +94,6 @@ describe('consulting', () => {
       expect(p.includes.length).toBeGreaterThan(0);
       for (const item of p.includes) expect(item.trim()).not.toBe('');
     }
-  });
-
-  it('books over https, or not at all yet', () => {
-    if (BOOKING_URL !== null) expect(BOOKING_URL).toMatch(/^https:\/\//);
   });
 
   it('links a reason only to a /work page that exists', () => {

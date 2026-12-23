@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { getAllPosts, postUrl } from '@/lib/blog';
 import { getNow } from '@/lib/now';
+import { BOOKING_PATH } from '@/content/booking';
 import { projects, projectUrl } from '@/content/work';
 import { COMING_SOON } from '@/lib/comingSoon';
 import { utcDay } from '@/lib/dates';
@@ -26,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.6,
     },
     { url: `${SITE_URL}/work`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${SITE_URL}${BOOKING_PATH}`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
     ...projects.map((p) => ({
       url: projectUrl(p.slug),
       lastModified: utcDay(p.updated),

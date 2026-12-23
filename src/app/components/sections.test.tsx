@@ -9,7 +9,8 @@ import Globe from './Globe';
 import HomeBanner from './HomeBanner';
 import LatticeCube from './LatticeCube';
 import Resume from './Resume';
-import { BOOKING_URL, CONSULTING_PATH, consultingPackages, consultingReasons, freeAudit } from '@/content/consulting';
+import { BOOKING_PATH } from '@/content/booking';
+import { CONSULTING_PATH, consultingPackages, consultingReasons, freeAudit } from '@/content/consulting';
 
 let io: ReturnType<typeof mockIntersectionObserver>;
 
@@ -66,12 +67,12 @@ describe('ConsultingSection', () => {
     });
   });
 
-  it('leads with the free audit, booked on the calendar or through the form', () => {
+  it('leads with the free audit, booked on this site', () => {
     render(<ConsultingSection />);
     expect(screen.getByRole('heading', { name: freeAudit.name })).toBeInTheDocument();
     const book = screen.getByRole('link', { name: 'Book your free AI audit' });
-    expect(book).toHaveAttribute('href', BOOKING_URL ?? '#contact');
-    expect(book.getAttribute('target')).toBe(BOOKING_URL ? '_blank' : null);
+    expect(book).toHaveAttribute('href', BOOKING_PATH);
+    expect(book).not.toHaveAttribute('target');
   });
 
   it('gives the reasons', () => {

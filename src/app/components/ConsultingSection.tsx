@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AnimatedBorderLink } from './AnimatedBorder';
-import { BOOKING_URL, consultingPackages, consultingReasons, consultingTerms, freeAudit } from '@/content/consulting';
+import { BOOKING_PATH } from '@/content/booking';
+import { consultingPackages, consultingReasons, consultingTerms, freeAudit } from '@/content/consulting';
 import styles from '../home.module.css';
 
 /** AI consulting: what I offer, what it costs, and why me. The words are in src/content/consulting.ts. */
@@ -22,7 +23,7 @@ export default function ConsultingSection() {
             <p className={styles.packageTerms}>{freeAudit.terms}</p>
             <p className={styles.auditGets}>{freeAudit.gets}</p>
           </div>
-          <AnimatedBorderLink href={BOOKING_URL ?? '#contact'} external={BOOKING_URL !== null} variant="solid" className="mc-lg">Book your free AI audit</AnimatedBorderLink>
+          <AnimatedBorderLink href={BOOKING_PATH} external={false} variant="solid" className="mc-lg">Book your free AI audit</AnimatedBorderLink>
         </div>
 
         <ul className={`${styles.packages} ${styles.reveal}`} aria-label="Packages">

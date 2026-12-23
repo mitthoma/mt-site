@@ -7,13 +7,6 @@
 /** Where to send people: the section on the home page. */
 export const CONSULTING_PATH = '/#consulting';
 
-/**
- * Where the "Book your free AI audit" button goes: the booking page that puts
- * the call on my calendar. While this is null the button goes to the contact
- * form instead.
- */
-export const BOOKING_URL: string | null = null;
-
 export interface ConsultingPackage {
   name: string;
   /** "$2,500", "From $5,000". US dollars. */
@@ -34,7 +27,7 @@ export interface ConsultingReason {
 /** The free call. It is the way in to everything below it. */
 export const freeAudit = {
   name: 'Free AI audit',
-  terms: '30 minutes, on video',
+  terms: '30 minutes, on Google Meet',
   gets: 'We go through how your business runs and pick the one job most worth handing to AI. You leave with a rough cost, or a straight no if it isn\'t worth doing.',
 };
 

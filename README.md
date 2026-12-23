@@ -37,13 +37,16 @@ CI (`.github/workflows/ci.yml`) runs Lint, Typecheck, Unit tests, E2E and Build 
 
 | Name | Used by | If missing |
 | --- | --- | --- |
-| `RESEND_API_KEY` | `src/app/api/contact/route.ts` | The contact form answers 503. Everything else works. |
+| `RESEND_API_KEY` | the contact form and booking | Both answer 503. Everything else works. |
+| `BOOKING_NOTIFY_EMAIL` | booking: where emails about bookings go | Booking answers 503. |
+| `BOOKING_CALENDAR_URL` | booking: the calendar script's web address | Booking answers 503. |
+| `BOOKING_CALENDAR_SECRET` | booking: the calendar script's secret | Booking answers 503. |
 
-Locally, put it in `.env.local`. Nothing else is read from the environment.
+Locally, put them in `.env.local`. How to get the booking ones is in `docs/booking.md`. Nothing else is read from the environment, apart from `VERCEL_ENV`, which Vercel sets.
 
 ## Where things are
 
-- `src/app/` — pages and routes. `/work`, `/blog`, `/now`, plus the contact endpoint at `api/contact`.
+- `src/app/` — pages and routes. `/work`, `/blog`, `/now`, plus `/book`, with the endpoints at `api/contact` and `api/booking`.
 - `src/content/` — the words: project write-ups (`work/`), blog posts (`blog/`), and `now.mdx`.
 - `src/app/components/` — page sections. `MusicPlayer.tsx` is the music player; it plays local files from `public/audio/`, listed in `playlist.ts`.
 - `src/app/components/visualizer/` — the full-screen music visualizer the player opens. One piece per song in `pieces/`. Each follows its song's loudness from `songs.ts`, which `scripts/visualizer-songs.py` generates (needs Python, numpy and ffmpeg; rerun it when a track changes).

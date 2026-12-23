@@ -8,6 +8,7 @@ This is the source for [mitchell-codes.com](https://mitchell-codes.com), Mitchel
 - Tailwind and CSS modules; smooth scrolling with `lenis`
 - MDX content (`src/content/`) for `/blog`, `/now` and the `/work` write-ups
 - Contact form → `src/app/api/contact/route.ts` → Resend (`RESEND_API_KEY`); field limits, honeypot and time-to-submit check in `src/lib/contact.ts` (shared with the form) and an in-memory per-IP rate limit (`src/lib/rateLimit.ts`)
+- Booking (`/book`) → `src/app/api/booking/` → `scripts/booking-calendar.gs`, a Google Apps Script on Mitchell's account that holds the bookings as events on his calendar, plus Resend for the emails. Rules in `src/lib/booking.ts`, setup in `docs/booking.md`. The script runs from a copy at script.google.com, so a change to the file does nothing until he pastes it there and deploys it
 - Node 24 (`engines.node`, `.nvmrc`); deploys on Vercel from `main`
 
 How the code is laid out, and which way imports go, is in `docs/architecture.md`. Keep it true when you move things.
