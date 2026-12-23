@@ -101,6 +101,10 @@
   padding: 6.5rem 1rem;
   color: var(--text-2);
   scroll-margin-top: 4rem;
+  /* globals.css skips rendering sections that are far off screen and guesses
+     their height. Links jump between these sections, and on a phone a wrong
+     guess for one in between made the jump land in the wrong place. */
+  content-visibility: visible;
 }
 
 .section + .section {
