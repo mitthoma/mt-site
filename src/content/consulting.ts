@@ -7,14 +7,21 @@
 /** Where to send people: the section on the home page. */
 export const CONSULTING_PATH = '/#consulting';
 
+/**
+ * Where the "Book your free AI audit" button goes: the booking page that puts
+ * the call on my calendar. While this is null the button goes to the contact
+ * form instead.
+ */
+export const BOOKING_URL: string | null = null;
+
 export interface ConsultingPackage {
   name: string;
-  /** "Free", "$2,500", "From $5,000". US dollars. */
+  /** "$2,500", "From $5,000". US dollars. */
   price: string;
-  /** what the price covers: a length, a period, how it is quoted */
+  /** what the price covers: a length, a group size, a period */
   terms: string;
-  /** what the client gets, in two or three short sentences */
-  gets: string;
+  /** line items: what the client gets */
+  includes: string[];
 }
 
 export interface ConsultingReason {
@@ -24,32 +31,65 @@ export interface ConsultingReason {
   link?: { label: string; href: string };
 }
 
+/** The free call. It is the way in to everything below it. */
+export const freeAudit = {
+  name: 'Free AI audit',
+  terms: '30 minutes, on video',
+  gets: 'We go through how your business runs and pick the one job most worth handing to AI. You leave with a rough cost, or a straight no if it isn\'t worth doing.',
+};
+
 export const consultingPackages: ConsultingPackage[] = [
   {
-    name: 'Intro call',
-    price: 'Free',
-    terms: '30 minutes',
-    gets: 'Tell me how your business runs and where the time goes. I tell you whether AI is worth a closer look.',
-  },
-  {
-    name: 'AI audit',
+    name: 'AI roadmap',
     price: '$2,500',
     terms: 'fixed, about two weeks',
-    gets: 'I go through how the work actually gets done. You get a written plan: what to automate, what to leave alone, and what each piece costs to run.',
+    includes: [
+      'Interviews with the people who do the work',
+      'Every job ranked: automate, wait or leave alone',
+      'Cost and expected savings for each one',
+      'Which tools to buy and which to skip',
+      'Fee comes off a build started within 90 days',
+    ],
+  },
+  {
+    name: 'Team training',
+    price: '$2,500',
+    terms: 'half day, up to 15 people',
+    includes: [
+      'Claude or ChatGPT set up for your team',
+      'Practice on your own work, not a demo',
+      'Clear rules on what never goes into a chatbot',
+      'A written guide to keep',
+    ],
   },
   {
     name: 'Build',
     price: 'From $5,000',
-    terms: 'per project, quoted up front',
-    gets: 'I build one piece of the plan inside the tools you already use. It is tested, a person checks its work, and your team knows how to run it.',
+    terms: 'one job, about four weeks',
+    includes: [
+      'Runs inside the tools you already use',
+      'Tested on your real data',
+      'Your people approve anything that matters',
+      'Team walkthrough and written handoff',
+      '30 days of fixes included',
+    ],
   },
   {
-    name: 'Ongoing help',
+    name: 'Monthly support',
     price: '$1,500',
     terms: 'a month, up to 8 hours',
-    gets: 'I keep what we built working, look at new tools before you pay for them, and answer questions. Cancel any month.',
+    includes: [
+      'Monitoring and fixes',
+      'Small improvements every month',
+      'New tools checked before you pay for them',
+      'Cancel any month',
+    ],
   },
 ];
+
+/** The terms that apply to every paid package. */
+export const consultingTerms =
+  'You get a fixed quote in writing before work starts, and you own what I build. AI tools and subscriptions are billed to you directly by whoever makes them.';
 
 export const consultingReasons: ConsultingReason[] = [
   {

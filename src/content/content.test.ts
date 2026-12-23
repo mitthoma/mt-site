@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getProject, projects, projectUrl } from './work';
 import { workCards } from './workCards';
-import { consultingPackages, consultingReasons } from './consulting';
+import { BOOKING_URL, consultingPackages, consultingReasons } from './consulting';
 import { isIsoDay } from '@/lib/dates';
 import { SITE_IMAGE } from '@/lib/og';
 
@@ -86,13 +86,18 @@ describe('home page project cards', () => {
 });
 
 describe('consulting', () => {
-  it('prices every package as Free or in whole dollars', () => {
+  it('prices every package in whole dollars, with line items', () => {
     expect(new Set(consultingPackages.map((p) => p.name)).size).toBe(consultingPackages.length);
     for (const p of consultingPackages) {
-      expect(p.price, p.name).toMatch(/^(Free|(From )?\$\d{1,3}(,\d{3})*)$/);
+      expect(p.price, p.name).toMatch(/^((From )?\$\d{1,3}(,\d{3})*)$/);
       expect(p.terms.trim()).not.toBe('');
-      expect(p.gets.trim()).not.toBe('');
+      expect(p.includes.length).toBeGreaterThan(0);
+      for (const item of p.includes) expect(item.trim()).not.toBe('');
     }
+  });
+
+  it('books over https, or not at all yet', () => {
+    if (BOOKING_URL !== null) expect(BOOKING_URL).toMatch(/^https:\/\//);
   });
 
   it('links a reason only to a /work page that exists', () => {

@@ -9,7 +9,7 @@ import Globe from './Globe';
 import HomeBanner from './HomeBanner';
 import LatticeCube from './LatticeCube';
 import Resume from './Resume';
-import { CONSULTING_PATH, consultingPackages, consultingReasons } from '@/content/consulting';
+import { BOOKING_URL, CONSULTING_PATH, consultingPackages, consultingReasons, freeAudit } from '@/content/consulting';
 
 let io: ReturnType<typeof mockIntersectionObserver>;
 
@@ -56,21 +56,28 @@ describe('ConsultingSection', () => {
     expect(`/#${screen.getByRole('region', { name: 'AI that has to pay for itself' }).id}`).toBe(CONSULTING_PATH);
   });
 
-  it('shows every package with its price, what it covers and what you get', () => {
+  it('shows every package with its price, what it covers and its line items', () => {
     render(<ConsultingSection />);
-    const items = within(screen.getByRole('list', { name: 'Packages' })).getAllByRole('listitem');
+    const items = Array.from(screen.getByRole('list', { name: 'Packages' }).children) as HTMLElement[];
     expect(items).toHaveLength(consultingPackages.length);
     consultingPackages.forEach((p, i) => {
       expect(within(items[i]).getByRole('heading', { level: 3 })).toHaveTextContent(p.name);
-      for (const text of [p.price, p.terms, p.gets]) expect(items[i]).toHaveTextContent(text);
+      for (const text of [p.price, p.terms, ...p.includes]) expect(items[i]).toHaveTextContent(text);
     });
   });
 
-  it('gives the reasons, and points the call button at the contact form', () => {
+  it('leads with the free audit, booked on the calendar or through the form', () => {
+    render(<ConsultingSection />);
+    expect(screen.getByRole('heading', { name: freeAudit.name })).toBeInTheDocument();
+    const book = screen.getByRole('link', { name: 'Book your free AI audit' });
+    expect(book).toHaveAttribute('href', BOOKING_URL ?? '#contact');
+    expect(book.getAttribute('target')).toBe(BOOKING_URL ? '_blank' : null);
+  });
+
+  it('gives the reasons', () => {
     render(<ConsultingSection />);
     for (const r of consultingReasons) expect(screen.getByText(r.title)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'See how that works' })).toHaveAttribute('href', '/work/nightshift');
-    expect(screen.getByRole('link', { name: 'Ask for the free call' })).toHaveAttribute('href', '#contact');
   });
 });
 

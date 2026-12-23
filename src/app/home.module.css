@@ -405,8 +405,35 @@
 }
 
 /* ---------- Consulting ---------- */
+/* the free call: the way in, so it sits above the prices with the button */
+.audit {
+  margin-top: 2.5rem;
+  padding: 1.5rem 1.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+  border: 1px solid var(--line-2);
+  border-left: 2px solid var(--amber);
+  background: rgba(9, 9, 11, 0.94);
+}
+
+.auditName {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.auditGets {
+  margin-top: 0.75rem;
+  max-width: 40rem;
+  line-height: 1.6;
+}
+
 .packages {
-  margin: 2.5rem 0 0;
+  margin: 1.25rem 0 0;
   padding: 0;
   list-style: none;
   display: grid;
@@ -448,14 +475,39 @@
   color: var(--muted);
 }
 
-.packageGets {
-  margin-top: 1rem;
-  font-size: 0.98rem;
-  line-height: 1.6;
+.packageItems {
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+  line-height: 1.5;
 }
 
-.packagesAction {
-  margin-top: 1.75rem;
+.packageItems li {
+  position: relative;
+  padding-left: 1.1rem;
+}
+
+.packageItems li + li {
+  margin-top: 0.5rem;
+}
+
+.packageItems li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.68em;
+  width: 5px;
+  height: 1px;
+  background: var(--amber);
+}
+
+.packagesNote {
+  margin-top: 1rem;
+  max-width: 46rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--muted);
 }
 
 .reasons {
@@ -486,6 +538,13 @@
   }
   .package:nth-child(n + 3) {
     border-top: 1px solid var(--line-2);
+  }
+}
+
+@media (max-width: 760px) {
+  .audit {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 

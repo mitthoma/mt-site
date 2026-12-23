@@ -55,7 +55,7 @@ test.describe('links between pages', () => {
   test('the consulting address opens at the packages, and the call button goes to the form', async ({ page }) => {
     await page.goto('/#consulting');
     await expect(page.getByRole('heading', { name: 'AI that has to pay for itself' })).toBeInViewport();
-    await page.getByRole('link', { name: 'Ask for the free call' }).click();
+    await page.getByRole('link', { name: 'Book your free AI audit' }).click();
     await expect(page).toHaveURL(/#contact$/);
     await expect(page.getByRole('heading', { name: 'Get in touch' })).toBeInViewport();
   });

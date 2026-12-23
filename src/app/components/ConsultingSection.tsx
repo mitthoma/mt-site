@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AnimatedBorderLink } from './AnimatedBorder';
-import { consultingPackages, consultingReasons } from '@/content/consulting';
+import { BOOKING_URL, consultingPackages, consultingReasons, consultingTerms, freeAudit } from '@/content/consulting';
 import styles from '../home.module.css';
 
 /** AI consulting: what I offer, what it costs, and why me. The words are in src/content/consulting.ts. */
@@ -16,20 +16,30 @@ export default function ConsultingSection() {
           </p>
         </div>
 
+        <div className={`${styles.audit} ${styles.reveal}`}>
+          <div>
+            <h3 className={styles.auditName}>{freeAudit.name}</h3>
+            <p className={styles.packageTerms}>{freeAudit.terms}</p>
+            <p className={styles.auditGets}>{freeAudit.gets}</p>
+          </div>
+          <AnimatedBorderLink href={BOOKING_URL ?? '#contact'} external={BOOKING_URL !== null} variant="solid" className="mc-lg">Book your free AI audit</AnimatedBorderLink>
+        </div>
+
         <ul className={`${styles.packages} ${styles.reveal}`} aria-label="Packages">
           {consultingPackages.map((p) => (
             <li key={p.name} className={styles.package}>
               <h3 className={styles.packageName}>{p.name}</h3>
               <p className={styles.packagePrice}>{p.price}</p>
               <p className={styles.packageTerms}>{p.terms}</p>
-              <p className={styles.packageGets}>{p.gets}</p>
+              <ul className={styles.packageItems}>
+                {p.includes.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
             </li>
           ))}
         </ul>
-
-        <div className={styles.packagesAction}>
-          <AnimatedBorderLink href="#contact" external={false} variant="solid" className="mc-lg">Ask for the free call</AnimatedBorderLink>
-        </div>
+        <p className={styles.packagesNote}>{consultingTerms}</p>
 
         <div className={`${styles.reasons} ${styles.reveal}`}>
           <h3 className={styles.subhead}>Why me</h3>
