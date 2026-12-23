@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getProject, projects, projectUrl } from './work';
 import { workCards } from './workCards';
+import { consultingPackages, consultingReasons } from './consulting';
 import { isIsoDay } from '@/lib/dates';
 import { SITE_IMAGE } from '@/lib/og';
 
@@ -81,6 +82,24 @@ describe('home page project cards', () => {
   it('covers every /work project', () => {
     const linked = new Set(workCards.map((c) => c.href));
     for (const p of projects) expect(linked.has(`/work/${p.slug}`), p.slug).toBe(true);
+  });
+});
+
+describe('consulting', () => {
+  it('prices every package in whole dollars, with line items', () => {
+    expect(new Set(consultingPackages.map((p) => p.name)).size).toBe(consultingPackages.length);
+    for (const p of consultingPackages) {
+      expect(p.price, p.name).toMatch(/^((From )?\$\d{1,3}(,\d{3})*)$/);
+      expect(p.terms.trim()).not.toBe('');
+      expect(p.includes.length).toBeGreaterThan(0);
+      for (const item of p.includes) expect(item.trim()).not.toBe('');
+    }
+  });
+
+  it('links a reason only to a /work page that exists', () => {
+    for (const r of consultingReasons) {
+      if (r.link) expect(getProject(r.link.href.replace('/work/', '')), r.link.href).toBeDefined();
+    }
   });
 });
 

@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 
 describe('sitemap', () => {
-  it('lists the home page, blog, now, work, every project and every post', () => {
+  it('lists the home page, blog, now, work, booking, every project and every post', () => {
     state.posts = samplePosts;
     const urls = sitemap().map((e) => e.url);
     expect(urls).toEqual([
@@ -35,6 +35,7 @@ describe('sitemap', () => {
       `${SITE}/blog`,
       `${SITE}/now`,
       `${SITE}/work`,
+      `${SITE}/book`,
       ...projects.map((p) => `${SITE}/work/${p.slug}`),
       `${SITE}/blog/newest`,
       `${SITE}/blog/older`,

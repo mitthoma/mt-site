@@ -4,11 +4,13 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import HomeBanner from "./components/HomeBanner";
 import { AnimatedBorderLink, AnimatedBorderButton } from "./components/AnimatedBorder";
+import { CONSULTING_PATH } from "@/content/consulting";
 import { GITHUB_URL, LINKEDIN_URL } from "@/lib/site";
 
 // Lazy load below-the-fold components
 const AboutSection = dynamic(() => import("./components/AboutSection"));
 const WorkSection = dynamic(() => import("./components/WorkSection"));
+const ConsultingSection = dynamic(() => import("./components/ConsultingSection"));
 const Resume = dynamic(() => import("./components/Resume"));
 const ContactSection = dynamic(() => import("./components/ContactSection"));
 const Copyright = dynamic(() => import("./components/Copyright"));
@@ -37,6 +39,7 @@ export default function Home() {
         <HomeBanner />
         <AboutSection />
         <WorkSection />
+        <ConsultingSection />
         <Resume />
         <ContactSection />
         <Copyright />
@@ -57,6 +60,8 @@ export default function Home() {
         <div className="md:hidden mc-overlay" role="dialog" aria-label="Menu">
           <p className="mc-hd">mitchell@localhost:~$ ls ./nav</p>
           <AnimatedBorderLink href="/work" external={false}>Work</AnimatedBorderLink>
+          {/* On this page already, so nothing unmounts the menu: close it. */}
+          <AnimatedBorderLink href={CONSULTING_PATH} external={false} onClick={() => setIsMenuOpen(false)}>Consulting</AnimatedBorderLink>
           <AnimatedBorderLink href="/now" external={false}>Now</AnimatedBorderLink>
           <AnimatedBorderLink href={GITHUB_URL}>GitHub</AnimatedBorderLink>
           <AnimatedBorderLink href={LINKEDIN_URL}>LinkedIn</AnimatedBorderLink>

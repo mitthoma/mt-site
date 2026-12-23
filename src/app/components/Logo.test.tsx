@@ -60,12 +60,14 @@ describe('Logo (site header)', () => {
     const links = within(primary).getAllByRole('link');
     expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
       ['Work', '/work'],
+      ['Consulting', '/#consulting'],
       ['Now', '/now'],
       ['GitHub', 'https://github.com/mitthoma'],
       ['LinkedIn', 'https://linkedin.com/in/mitchellthecoder'],
     ]);
     expect(links[0]).not.toHaveAttribute('target');
-    expect(links[2]).toHaveAttribute('target', '_blank');
+    expect(links[1]).not.toHaveAttribute('target');
+    expect(links[3]).toHaveAttribute('target', '_blank');
   });
 
   it.each([

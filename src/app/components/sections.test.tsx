@@ -3,11 +3,14 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REDUCED, mockIntersectionObserver, mockMatchMedia, setVisibility } from '../../../test/dom';
 import AboutSection from './AboutSection';
+import ConsultingSection from './ConsultingSection';
 import WorkSection from './WorkSection';
 import Globe from './Globe';
 import HomeBanner from './HomeBanner';
 import LatticeCube from './LatticeCube';
 import Resume from './Resume';
+import { BOOKING_PATH } from '@/content/booking';
+import { CONSULTING_PATH, consultingPackages, consultingReasons, freeAudit } from '@/content/consulting';
 
 let io: ReturnType<typeof mockIntersectionObserver>;
 
@@ -45,6 +48,37 @@ describe('AboutSection', () => {
       expect(a).toHaveAttribute('target', '_blank');
       expect(a.getAttribute('href')).toMatch(/^https:\/\//);
     }
+  });
+});
+
+describe('ConsultingSection', () => {
+  it('sits at the address people are sent to', () => {
+    render(<ConsultingSection />);
+    expect(`/#${screen.getByRole('region', { name: 'AI that has to pay for itself' }).id}`).toBe(CONSULTING_PATH);
+  });
+
+  it('shows every package with its price, what it covers and its line items', () => {
+    render(<ConsultingSection />);
+    const items = Array.from(screen.getByRole('list', { name: 'Packages' }).children) as HTMLElement[];
+    expect(items).toHaveLength(consultingPackages.length);
+    consultingPackages.forEach((p, i) => {
+      expect(within(items[i]).getByRole('heading', { level: 3 })).toHaveTextContent(p.name);
+      for (const text of [p.price, p.terms, ...p.includes]) expect(items[i]).toHaveTextContent(text);
+    });
+  });
+
+  it('leads with the free audit, booked on this site', () => {
+    render(<ConsultingSection />);
+    expect(screen.getByRole('heading', { name: freeAudit.name })).toBeInTheDocument();
+    const book = screen.getByRole('link', { name: 'Book your free AI audit' });
+    expect(book).toHaveAttribute('href', BOOKING_PATH);
+    expect(book).not.toHaveAttribute('target');
+  });
+
+  it('gives the reasons', () => {
+    render(<ConsultingSection />);
+    for (const r of consultingReasons) expect(screen.getByText(r.title)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See how that works' })).toHaveAttribute('href', '/work/nightshift');
   });
 });
 

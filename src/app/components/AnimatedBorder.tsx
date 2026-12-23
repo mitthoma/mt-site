@@ -54,11 +54,12 @@ function useHover(disabled?: boolean) {
   return { hovered, handlers: { onMouseEnter: on, onMouseLeave: off, onFocus: on, onBlur: off } };
 }
 
-export function AnimatedBorderLink({ children, href = '#', style, className, external = true, index, variant, active, ...rest }: Props) {
+export function AnimatedBorderLink({ children, href = '#', onClick, style, className, external = true, index, variant, active, ...rest }: Props) {
   const { hovered, handlers } = useHover();
   const common = {
     className: cls(variant, active, className),
     style,
+    onClick,
     ...handlers,
     'aria-current': active ? ('page' as const) : undefined,
     'aria-label': rest['aria-label'],

@@ -1,0 +1,435 @@
+/* Booking the free call: /book and /book/change. Tokens live in globals.css. */
+
+.shell {
+  min-height: 100vh;
+  color: var(--text-2);
+}
+
+.container {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 7rem 1rem 6rem;
+}
+
+@media (min-width: 768px) {
+  .container {
+    padding-top: 8.5rem;
+  }
+}
+
+.container a:focus-visible,
+.container button:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.nav a {
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.nav a:hover,
+.nav a:focus-visible {
+  color: #fff;
+}
+
+.title {
+  margin-top: 1rem;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: #fff;
+  text-wrap: balance;
+}
+
+.terms {
+  margin-top: 1rem;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--amber);
+}
+
+.lede {
+  margin-top: 0.75rem;
+  max-width: 42rem;
+  font-size: 1.1rem;
+  line-height: 1.7;
+}
+
+.note,
+.preview {
+  margin-top: 2.5rem;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--line-2);
+  background: rgba(9, 9, 11, 0.94);
+  line-height: 1.6;
+}
+
+.preview {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.note a,
+.doneText a,
+.textLink,
+.textButton {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: var(--line-3);
+  text-underline-offset: 3px;
+}
+
+.note a:hover,
+.doneText a:hover,
+.textLink:hover,
+.textButton:hover {
+  text-decoration-color: var(--amber);
+}
+
+.textButton {
+  margin-top: 0.75rem;
+}
+
+/* ---------- The month and the times ---------- */
+.picker {
+  margin-top: 2.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  border: 1px solid var(--line-2);
+  background: rgba(9, 9, 11, 0.94);
+}
+
+.preview + .picker {
+  margin-top: 1rem;
+}
+
+.month {
+  padding: 1.35rem;
+}
+
+.monthHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.monthName {
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.monthStep {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-2);
+  color: var(--text);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.monthStep:hover:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.monthStep:disabled {
+  color: var(--line-3);
+  cursor: default;
+}
+
+.grid {
+  margin-top: 1.1rem;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.weekday {
+  padding-bottom: 0.4rem;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.day,
+.dayOff {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  font-family: var(--mono) !important;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dayOff {
+  color: var(--line-3);
+}
+
+.day {
+  border: 1px solid var(--line-3);
+  color: #fff;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.day:hover {
+  border-color: var(--amber);
+}
+
+.day[aria-pressed='true'] {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: #000;
+}
+
+.times {
+  padding: 1.35rem;
+  border-left: 1px solid var(--line-2);
+}
+
+.timesDay {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.timeList {
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.time {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem;
+  border: 1px solid var(--line-2);
+  font-family: var(--mono) !important;
+  font-size: 0.9rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.time small {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.time:hover {
+  border-color: var(--amber);
+}
+
+.time[aria-pressed='true'],
+.time[aria-pressed='true'] small {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: #000;
+}
+
+.zone {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* ---------- Your details ---------- */
+.form {
+  margin-top: 1.25rem;
+  padding: 1.35rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  border: 1px solid var(--line-2);
+  border-left: 2px solid var(--amber);
+  background: rgba(9, 9, 11, 0.94);
+  scroll-margin: 5rem 0 1rem;
+}
+
+.form > button {
+  justify-self: start;
+}
+
+.formWhen,
+.wide {
+  grid-column: 1 / -1;
+}
+
+.formWhen {
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.label {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+
+.error {
+  margin-top: 1rem;
+  min-height: 1.5rem;
+  line-height: 1.5;
+  color: #ff8a80;
+}
+
+/* ---------- Booked, moved, cancelled ---------- */
+.done {
+  margin-top: 2.5rem;
+  padding: 1.75rem 1.35rem 2rem;
+  border: 1px solid var(--line-2);
+  border-left: 2px solid var(--amber);
+  background: rgba(9, 9, 11, 0.94);
+  content-visibility: visible;
+}
+
+.doneKicker {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--amber);
+}
+
+.doneTitle {
+  margin-top: 0.6rem;
+  font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: #fff;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 7rem;
+}
+
+.doneTitle:focus {
+  outline: none;
+}
+
+.doneText {
+  margin-top: 0.75rem;
+  max-width: 40rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  margin: 1.75rem 0 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.details div {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--line-2);
+  line-height: 1.5;
+}
+
+.details dt {
+  color: var(--muted);
+}
+
+.details dd {
+  margin: 0;
+  color: var(--text);
+}
+
+.doneActions {
+  margin-top: 1.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.ask {
+  color: #fff;
+}
+
+.readyTitle {
+  margin-top: 2.5rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.ready {
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.55;
+}
+
+.ready li {
+  position: relative;
+  padding-left: 1.1rem;
+}
+
+.ready li + li {
+  margin-top: 0.45rem;
+}
+
+.ready li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 5px;
+  height: 1px;
+  background: var(--amber);
+}
+
+.readyNote {
+  margin-top: 1rem;
+  max-width: 40rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+@media (max-width: 760px) {
+  .picker {
+    grid-template-columns: 1fr;
+  }
+  .times {
+    border-left: 0;
+    border-top: 1px solid var(--line-2);
+  }
+  .timesDay {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .month,
+  .times {
+    padding: 1.1rem 0.85rem;
+  }
+  .form {
+    grid-template-columns: 1fr;
+  }
+  .details div {
+    grid-template-columns: 5rem 1fr;
+  }
+}

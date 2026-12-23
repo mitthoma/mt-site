@@ -86,10 +86,10 @@ test.describe('metadata', () => {
 });
 
 test.describe('home page content', () => {
-  test('has the hero, about, work, experience, contact and footer', async ({ page }) => {
+  test('has the hero, about, work, consulting, experience, contact and footer', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('Senior Full-Stack & AI Engineer', { exact: false }).first()).toBeVisible();
-    for (const name of ['Not without someone checking', 'Selected work', 'Work and education', 'Get in touch']) {
+    for (const name of ['Not without someone checking', 'Selected work', 'AI that has to pay for itself', 'Work and education', 'Get in touch']) {
       await expect(page.getByRole('heading', { level: 2, name })).toBeAttached();
     }
     await expect(page.locator('footer').last()).toContainText(`© ${new Date().getFullYear()} Mitchell Thomas`);
