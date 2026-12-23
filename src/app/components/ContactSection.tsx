@@ -73,7 +73,7 @@ export default function ContactSection() {
         <div className={`${styles.contact} ${styles.reveal}`}>
           <p className={styles.kicker}><span aria-hidden="true">#</span>contact</p>
           <h2 id="contact-title" className={styles.title}>Get in touch</h2>
-          <p className={styles.lede}>Have a project in mind or want to collaborate? Send me a message.</p>
+          <p className={styles.lede}>Have a project in mind, or want the free AI consulting call? Send me a message.</p>
 
           <form onSubmit={handleSubmit} className={styles.form}>
             <div>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatedBorderLink } from './AnimatedBorder';
+import { CONSULTING_PATH } from '@/content/consulting';
 import { COMING_SOON } from '@/lib/comingSoon';
 import { GITHUB_URL, LINKEDIN_URL } from '@/lib/site';
 
@@ -52,6 +53,7 @@ export default function Logo() {
 
         <nav className="site-nav" aria-label="Primary">
           <AnimatedBorderLink href="/work" external={false} active={pathname.startsWith('/work')}>Work</AnimatedBorderLink>
+          <AnimatedBorderLink href={CONSULTING_PATH} external={false}>Consulting</AnimatedBorderLink>
           <AnimatedBorderLink href="/now" external={false} active={pathname.startsWith('/now')}>Now</AnimatedBorderLink>
           <AnimatedBorderLink href={GITHUB_URL}>GitHub</AnimatedBorderLink>
           <AnimatedBorderLink href={LINKEDIN_URL}>LinkedIn</AnimatedBorderLink>

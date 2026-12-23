@@ -31,7 +31,7 @@ describe('Home page', () => {
     render(<Home />);
     const main = screen.getByRole('main');
     expect(main).toHaveAttribute('id', 'content');
-    expect(within(main).getAllByTestId('section')).toHaveLength(5);
+    expect(within(main).getAllByTestId('section')).toHaveLength(6);
   });
 
   it('opens and closes the mobile menu', () => {
@@ -46,11 +46,19 @@ describe('Home page', () => {
     const menu = screen.getByRole('dialog', { name: 'Menu' });
     expect(within(menu).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
       '/work',
+      '/#consulting',
       '/now',
       'https://github.com/mitthoma',
       'https://linkedin.com/in/mitchellthecoder',
     ]);
     fireEvent.click(burger());
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
+  });
+
+  it('closes the menu when its Consulting link is used, since that is this page', () => {
+    render(<Home />);
+    fireEvent.click(burger());
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'Consulting' }));
     expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
   });
 

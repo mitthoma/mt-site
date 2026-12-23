@@ -17,12 +17,13 @@ describe('Copyright (footer)', () => {
     const links = within(screen.getByRole('navigation', { name: 'Footer' })).getAllByRole('link');
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
       '/work',
+      '/#consulting',
       '/now',
       'https://github.com/mitthoma',
       'https://linkedin.com/in/mitchellthecoder',
       'https://github.com/mitthoma/mt-site',
     ]);
-    for (const l of links.slice(2)) {
+    for (const l of links.slice(3)) {
       expect(l).toHaveAttribute('target', '_blank');
       expect(l).toHaveAttribute('rel', 'noopener noreferrer');
     }

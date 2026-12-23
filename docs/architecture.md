@@ -18,6 +18,7 @@ src/
   content/              the words and data
     work/               one file per /work project, typed by work/types.ts
     workCards.ts        the home page's project cards
+    consulting.ts       the consulting packages, prices and reasons
     now.mdx  blog/      MDX with frontmatter
   lib/                  plain TypeScript: no React, no route handlers
     site.ts             SITE_URL and every outside profile link

@@ -52,6 +52,21 @@ test.describe('links between pages', () => {
     await expect(page.getByRole('heading', { name: 'Selected work' })).toBeInViewport();
   });
 
+  test('the consulting address opens at the packages, and the call button goes to the form', async ({ page }) => {
+    await page.goto('/#consulting');
+    await expect(page.getByRole('heading', { name: 'AI that has to pay for itself' })).toBeInViewport();
+    await page.getByRole('link', { name: 'Ask for the free call' }).click();
+    await expect(page).toHaveURL(/#contact$/);
+    await expect(page.getByRole('heading', { name: 'Get in touch' })).toBeInViewport();
+  });
+
+  test('the footer reaches the consulting section from the bottom of the page', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'Consulting' }).click();
+    await expect(page).toHaveURL(/#consulting$/);
+    await expect(page.getByRole('heading', { name: 'AI that has to pay for itself' })).toBeInViewport();
+  });
+
   test('a home page card opens its project page, and "All work" opens /work', async ({ page }) => {
     await page.goto('/');
     await page.locator('#work').getByRole('link', { name: 'Grounded' }).click();
@@ -140,6 +155,15 @@ test.describe('keyboard', () => {
 test.describe('mobile menu', () => {
   test.skip(({ isMobile: mobile }) => !mobile, 'the menu is for phones');
 
+  test('Consulting closes the menu and goes to the packages', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    const menu = page.getByRole('dialog', { name: 'Menu' });
+    await menu.getByRole('link', { name: 'Consulting' }).click();
+    await expect(menu).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'AI that has to pay for itself' })).toBeInViewport();
+  });
+
   test('opens, lists the links, navigates and closes', async ({ page }) => {
     await page.goto('/');
     const burger = page.getByRole('button', { name: 'Open menu' });
@@ -149,7 +173,7 @@ test.describe('mobile menu', () => {
     const menu = page.getByRole('dialog', { name: 'Menu' });
     await expect(menu).toBeVisible();
     await expect(page.getByRole('button', { name: 'Close menu' })).toHaveAttribute('aria-expanded', 'true');
-    await expect(menu.getByRole('link')).toHaveText(['Work', 'Now', 'GitHub', 'LinkedIn']);
+    await expect(menu.getByRole('link')).toHaveText(['Work', 'Consulting', 'Now', 'GitHub', 'LinkedIn']);
     await expect(menu.getByRole('button', { name: 'Music produced by me' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Close menu' }).click();
